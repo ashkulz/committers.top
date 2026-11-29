@@ -32,9 +32,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PYTHONUNBUFFERED: 1 # keep prints in order with the Go binary's log
         run: |
-          import csv, datetime, glob, os, random, re, subprocess, sys
+          import csv, datetime, glob, os, re, subprocess, sys, time
 
-          MAX_IN_RUN = 3
+          MAX_RUNTIME_MINUTES = 270 # leaves 90 of the job's 360 minutes for setup and the last location, including a rate-limit wait
           STALE_DAYS = 5
           GENERATED  = {
             "%s.md":                "---\ntype: location\nlocation: %s\nmode: commits\n---\n",
@@ -77,7 +77,7 @@ jobs:
               os.remove(filename)
               regenerated = True
 
-          # find if any location data is stale
+          # find stale locations, oldest first
           get_mtime = lambda n: datetime.date.fromisoformat(subprocess.run(["git", "log", "-1", "--pretty=%as", n], capture_output=True, text=True).stdout.strip())
           locations = sorted([get_mtime(n), os.path.basename(n)] for n in glob.glob("_data/locations/*.yml"))
           today     = datetime.date.today()
@@ -93,8 +93,14 @@ jobs:
             subprocess.run("git push origin gh-pages", shell=True)
 
           to_process = list(dict.fromkeys(to_process)) # a location can be both changed and stale
-          random.shuffle(to_process) # in case we're getting failures for a specific preset, this should let others move forward
-          for key in to_process[0:MAX_IN_RUN]:
+
+          # refresh oldest first until the time budget runs out; a failure doesn't stop the rest
+          deadline = time.monotonic() + MAX_RUNTIME_MINUTES * 60
+          processed, failed = 0, []
+          for key in to_process:
+            if time.monotonic() >= deadline:
+              print("Time budget reached: %d/%d locations processed this run" % (processed, len(to_process)))
+              break
             print("Running: %s" % key)
             preset = flookup[key]
             status = subprocess.run(["most-active-github-users-counter", "--token", os.environ["GITHUB_TOKEN"], "--preset", preset, "--output", "yaml"], stdout=subprocess.PIPE, text=True) # log goes to the job log
@@ -103,10 +109,12 @@ jobs:
                 f.write("page: %s.html\n%s" % (key, status.stdout))
               subprocess.run('git add _data/locations/%s.yml && git commit -m "%s: updates for %s"' % (key, preset, today.isoformat()), shell=True, check=True)
               subprocess.run("git push origin gh-pages", shell=True) # keep each location if the job is cut short
+              processed += 1
             else:
-              subprocess.run("git push origin gh-pages", shell=True) # retry pushes that failed above
-              print("FAILED with exit code %d" % status.returncode)
-              sys.exit(1)
+              failed.append(key)
+              print("FAILED (%s) with exit code %d" % (key, status.returncode))
 
           # retry pushes that failed above; fails the run if pushing is broken
           subprocess.run("git push origin gh-pages", shell=True, check=True)
+          if failed:
+            sys.exit("FAILED: %s" % ", ".join(failed))
