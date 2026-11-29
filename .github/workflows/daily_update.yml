@@ -30,6 +30,7 @@ jobs:
         shell: python
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONUNBUFFERED: 1 # keep prints in order with the Go binary's log
         run: |
           import csv, datetime, glob, os, random, re, subprocess, sys
 
@@ -89,19 +90,23 @@ jobs:
 
           if regenerated:
             subprocess.run('git add *.md _data/locations/*.yml rank_only/*.json && git commit -am "regenerate location pages"', shell=True, check=True)
+            subprocess.run("git push origin gh-pages", shell=True)
 
+          to_process = list(dict.fromkeys(to_process)) # a location can be both changed and stale
           random.shuffle(to_process) # in case we're getting failures for a specific preset, this should let others move forward
           for key in to_process[0:MAX_IN_RUN]:
             print("Running: %s" % key)
             preset = flookup[key]
-            status = subprocess.run(["most-active-github-users-counter", "--token", os.environ["GITHUB_TOKEN"], "--preset", preset, "--output", "yaml"], capture_output=True, text=True)
+            status = subprocess.run(["most-active-github-users-counter", "--token", os.environ["GITHUB_TOKEN"], "--preset", preset, "--output", "yaml"], stdout=subprocess.PIPE, text=True) # log goes to the job log
             if status.returncode == 0:
               with open("_data/locations/%s.yml" % key, "w") as f:
                 f.write("page: %s.html\n%s" % (key, status.stdout))
               subprocess.run('git add _data/locations/%s.yml && git commit -m "%s: updates for %s"' % (key, preset, today.isoformat()), shell=True, check=True)
+              subprocess.run("git push origin gh-pages", shell=True) # keep each location if the job is cut short
             else:
-              subprocess.run("git push origin gh-pages", shell=True) # push successful commits, if any
-              print("FAILED with exit code %d\n--- stdout ---\n%s\n--- stderr ---\n%s" % (status.returncode, status.stdout, status.stderr))
+              subprocess.run("git push origin gh-pages", shell=True) # retry pushes that failed above
+              print("FAILED with exit code %d" % status.returncode)
               sys.exit(1)
 
+          # retry pushes that failed above; fails the run if pushing is broken
           subprocess.run("git push origin gh-pages", shell=True, check=True)
