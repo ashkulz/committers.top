@@ -62,10 +62,10 @@ func (client HTTPGithubClient) User(login string) (User, error) {
 
 const (
 	maxPerQuery    = 1000 // GitHub search returns at most 1000 results per query
-	defaultPerPage = 5
-	maxRetryCount  = 10 // consecutive failed requests before giving up
-	skipAfter      = 3  // failures of a one-user page before that user is skipped
-	maxSkipped     = 10 // users skipped before the whole search is treated as broken
+	defaultPerPage = 5    // more of the heaviest users exceed GitHub's ~10-second query limit
+	maxRetryCount  = 10   // consecutive failed requests before giving up
+	skipAfter      = 3    // failures of a one-user page before that user is skipped
+	maxSkipped     = 10   // users skipped before the whole search is treated as broken
 )
 
 // retryDelay is a variable so tests can run without sleeping.
@@ -171,6 +171,7 @@ Pages:
 		q := fmt.Sprintf("%s%s sort:%s-%s", query.Q, followerCountQueryStr, query.Sort, query.Order)
 
 		perPage := defaultPerPage
+		slowUntil := 0 // after a failed page, one user at a time until past it
 		pageFailures := 0
 		for consumed := 0; consumed < maxPerQuery; {
 			first := perPage
@@ -192,6 +193,7 @@ Pages:
 				// then step past them so the rest of the location still loads.
 				if perPage > 1 {
 					perPage = 1
+					slowUntil = consumed + first
 					continue
 				}
 				pageFailures++
@@ -221,18 +223,22 @@ Pages:
 				totalCount++
 				retryCount = 0
 				pageFailures = 0
-				perPage = defaultPerPage
+				if consumed >= slowUntil {
+					perPage = defaultPerPage
+				}
 				continue
 			}
 			retryCount = 0
 			pageFailures = 0
-			perPage = defaultPerPage
 			totalUsersCount = userCount
 
 			if len(edgeNodes) == 0 {
 				break Pages
 			}
 			consumed += len(edgeNodes)
+			if consumed >= slowUntil {
+				perPage = defaultPerPage
+			}
 			totalCount += len(edgeNodes)
 
 		Edges:

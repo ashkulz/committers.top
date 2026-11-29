@@ -26,6 +26,7 @@ type fakeSearch struct {
 	poison    string // login whose full data never loads
 	failEvery int    // when > 0, every failEvery-th request returns a non-JSON body
 	requests  int
+	failures  int // requests that failed on the poison user
 }
 
 func login(i int) string { return fmt.Sprintf("user%d", i) }
@@ -74,6 +75,7 @@ func (f *fakeSearch) respond(q string) []byte {
 	for pos := offset; pos < offset+first && pos < len(matching); pos++ {
 		i := matching[pos]
 		if full && login(i) == f.poison {
+			f.failures++
 			out, _ := json.Marshal(map[string]interface{}{
 				"data":   nil,
 				"errors": []interface{}{map[string]interface{}{"type": "RESOURCE_LIMITS_EXCEEDED"}},
@@ -155,6 +157,18 @@ func TestSearchUsersSkipsUserWhoseDataNeverLoads(t *testing.T) {
 		f := newFake(23)
 		f.poison = poison
 		assertLogins(t, search(t, f, 23), expected(23, poison))
+	}
+}
+
+// After a failed page the search stays at one user per request until past
+// that page, so finding the user costs the failed page and skipAfter tries,
+// not another failed page for each user before them.
+func TestSearchUsersStaysAtOneUserUntilPastTheFailedPage(t *testing.T) {
+	f := newFake(23)
+	f.poison = "user7"
+	assertLogins(t, search(t, f, 23), expected(23, "user7"))
+	if want := 1 + skipAfter; f.failures != want {
+		t.Fatalf("got %d failed requests, want %d", f.failures, want)
 	}
 }
 
