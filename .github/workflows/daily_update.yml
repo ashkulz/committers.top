@@ -1,11 +1,15 @@
 on:
   workflow_dispatch:
   schedule:
-    - cron: '5,35 * * * *'
+    - cron: '7 0 * * *' # once a day; a run that runs out of time starts the next
 
 concurrency:
   group: daily-update
   cancel-in-progress: false
+
+permissions:
+  contents: write # push to gh-pages
+  actions: write  # start the next run
 
 name: daily update
 jobs:
@@ -96,9 +100,11 @@ jobs:
           # refresh oldest first until the time budget runs out; a failure doesn't stop the rest
           deadline = time.monotonic() + MAX_RUNTIME_MINUTES * 60
           processed, failed = 0, []
+          out_of_time = False
           for key in to_process:
             if time.monotonic() >= deadline:
               print("Time budget reached: %d/%d locations processed this run" % (processed, len(to_process)))
+              out_of_time = True
               break
             print("Running: %s" % key)
             preset = flookup[key]
@@ -115,5 +121,11 @@ jobs:
 
           # retry pushes that failed above; fails the run if pushing is broken
           subprocess.run("git push origin gh-pages", shell=True, check=True)
+
+          # start the next run while work is left, but not after a run that refreshed nothing;
+          # GITHUB_TOKEN dispatches still start runs:
+          # https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow
+          if out_of_time and processed > 0:
+            subprocess.run(["gh", "workflow", "run", "daily_update.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
           if failed:
             sys.exit("FAILED: %s" % ", ".join(failed))
