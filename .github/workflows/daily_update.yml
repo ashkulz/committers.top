@@ -34,11 +34,7 @@ jobs:
         run: |
           import csv, datetime, glob, os, re, subprocess, sys, time
 
-          # Stay well under the job's runtime limit, but otherwise keep
-          # working through the backlog rather than stopping at a fixed
-          # count. This scales automatically as more locations get added,
-          # instead of needing a number bumped by hand every time.
-          MAX_RUNTIME_MINUTES = 240
+          MAX_RUNTIME_MINUTES = 270 # leaves 90 of the job's 360 minutes for setup and the last location, including a rate-limit wait
           STALE_DAYS = 5
           GENERATED  = {
             "%s.md":                "---\ntype: location\nlocation: %s\nmode: commits\n---\n",
@@ -81,8 +77,7 @@ jobs:
               os.remove(filename)
               regenerated = True
 
-          # find if any location data is stale, oldest first, so the backlog
-          # can never leave a location waiting indefinitely
+          # find stale locations, oldest first
           get_mtime = lambda n: datetime.date.fromisoformat(subprocess.run(["git", "log", "-1", "--pretty=%as", n], capture_output=True, text=True).stdout.strip())
           locations = sorted([get_mtime(n), os.path.basename(n)] for n in glob.glob("_data/locations/*.yml"))
           today     = datetime.date.today()
@@ -99,16 +94,11 @@ jobs:
 
           to_process = list(dict.fromkeys(to_process)) # a location can be both changed and stale
 
-          # Work through the backlog (oldest-first) until the time budget
-          # runs out, rather than a fixed count. A single failing preset no
-          # longer aborts the run (it used to exit on the first failure,
-          # which could zero out an entire run's progress) - failures are
-          # logged and skipped so the rest of the backlog still gets a shot.
-          start = time.monotonic()
-          had_failure = False
-          processed = 0
+          # refresh oldest first until the time budget runs out; a failure doesn't stop the rest
+          deadline = time.monotonic() + MAX_RUNTIME_MINUTES * 60
+          processed, failed = 0, []
           for key in to_process:
-            if (time.monotonic() - start) / 60 >= MAX_RUNTIME_MINUTES:
+            if time.monotonic() >= deadline:
               print("Time budget reached: %d/%d locations processed this run" % (processed, len(to_process)))
               break
             print("Running: %s" % key)
@@ -121,10 +111,10 @@ jobs:
               subprocess.run("git push origin gh-pages", shell=True) # keep each location if the job is cut short
               processed += 1
             else:
-              had_failure = True
+              failed.append(key)
               print("FAILED (%s) with exit code %d" % (key, status.returncode))
 
           # retry pushes that failed above; fails the run if pushing is broken
           subprocess.run("git push origin gh-pages", shell=True, check=True)
-          if had_failure:
-            sys.exit(1)
+          if failed:
+            sys.exit("FAILED: %s" % ", ".join(failed))
