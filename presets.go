@@ -438,7 +438,7 @@ var PRESETS = map[string]QueryPreset{
 	},
 	"south sudan": QueryPreset{
 		title:   "South Sudan",
-		include: []string{"south sudan", "juba", "yei", "wau", "aweil", "jonglei", "maridi"},
+		include: []string{"south+sudan", "juba", "yei", "wau", "aweil", "jonglei", "maridi"},
 	},
 	"burundi": QueryPreset{
 		title:   "Burundi",
@@ -579,7 +579,7 @@ var PRESETS = map[string]QueryPreset{
 	},
 	"iraq": QueryPreset{
 		title:   "Iraq",
-		include: []string{"baghdad", "mosul", "basra", "najaf", "karbala", "al-nasiriya", "al-amarah"},
+		include: []string{"iraq", "العراق", "baghdad", "Diyala", "Basra", "Al-Anbar", "Wasit", "Kirkuk", "Salah+Al-Din", "Babil", "Mosul", "Karbala", "Najaf", "Nasiriyah", "Maysan", "Samawah", "Al-Diwaniyah"},
 	},
 	"qatar": QueryPreset{
 		title:   "Qatar",
@@ -620,6 +620,16 @@ var PRESETS = map[string]QueryPreset{
 	"costa rica": QueryPreset{
 		title:   "Costa Rica",
 		include: []string{"costa+rica", "san+josé", "alajuela", "cartago", "heredia", "guanacaste", "puntarenas", "limón"},
+	},
+	"mongolia": QueryPreset{
+		title:   "Mongolia",
+		include: []string{"mongolia", "монгол", "ulaanbaatar", "ulan+bator", "ulanbator", "erdenet", "darkhan", "darhan", "choibalsan", "khovd", "hovd", "nalaikh", "dalanzadgad", "arkhangai", "baganuur", "zuunmod"},
+		exclude: []string{"inner+mongolia", "hohhot", "china"},
+	},
+	"basque country": QueryPreset{
+		title:   "Basque Country",
+		include: []string{"basque+country", "euskal+herria", "país+vasco", "pais+vasco", "pays+basque", "euskadi", "bizkaia", "vizcaya", "bilbo", "bilbao", "gipuzkoa", "guipuzcoa", "donosti", "donostia", "san+sebastián", "san+sebastian", "álava", "alava", "vitoria-gasteiz", "gasteiz", "nafarroa", "navarra", "iruñea", "iruña", "pamplona", "lapurdi", "labourd", "bayonne", "baxenabarre", "nafarroa+beherea", "basse-navarre", "baja+navarra", "donibane+garazi", "saint-jean-pied-de-port", "zuberoa", "soule", "maule-lextarre", "mauléon-licharre", "mauleon-licharre"},
+		exclude: []string{"new+jersey", "nj", "colombia", "norte+de+santander", "de+los+reyes", "philippines", "nueva+vizcaya"},
 	},
 }
 

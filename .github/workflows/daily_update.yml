@@ -1,7 +1,7 @@
 on:
   workflow_dispatch:
   schedule:
-    - cron: '45 * * * *'
+    - cron: '5,35 * * * *'
 
 concurrency:
   group: daily-update
@@ -12,15 +12,15 @@ jobs:
   daily_update:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: setup Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
-          go-version: 1.17
+          go-version-file: go.mod
       - name: build latest binary
-        run: go get -d -v . && CGO_ENABLED=0 go install -v .
+        run: CGO_ENABLED=0 go install -v .
       - name: switch to gh-pages branch
         run: |
           git checkout -b gh-pages origin/gh-pages
@@ -30,6 +30,7 @@ jobs:
         shell: python
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONUNBUFFERED: 1 # keep prints in order with the Go binary's log
         run: |
           import csv, datetime, glob, os, re, subprocess, sys, time
 
@@ -94,6 +95,9 @@ jobs:
 
           if regenerated:
             subprocess.run('git add *.md _data/locations/*.yml rank_only/*.json && git commit -am "regenerate location pages"', shell=True, check=True)
+            subprocess.run("git push origin gh-pages", shell=True)
+
+          to_process = list(dict.fromkeys(to_process)) # a location can be both changed and stale
 
           # Work through the backlog (oldest-first) until the time budget
           # runs out, rather than a fixed count. A single failing preset no
@@ -109,16 +113,18 @@ jobs:
               break
             print("Running: %s" % key)
             preset = flookup[key]
-            status = subprocess.run(["most-active-github-users-counter", "--token", os.environ["GITHUB_TOKEN"], "--preset", preset, "--output", "yaml"], capture_output=True, text=True)
+            status = subprocess.run(["most-active-github-users-counter", "--token", os.environ["GITHUB_TOKEN"], "--preset", preset, "--output", "yaml"], stdout=subprocess.PIPE, text=True) # log goes to the job log
             if status.returncode == 0:
               with open("_data/locations/%s.yml" % key, "w") as f:
                 f.write("page: %s.html\n%s" % (key, status.stdout))
               subprocess.run('git add _data/locations/%s.yml && git commit -m "%s: updates for %s"' % (key, preset, today.isoformat()), shell=True, check=True)
+              subprocess.run("git push origin gh-pages", shell=True) # keep each location if the job is cut short
               processed += 1
             else:
               had_failure = True
-              print("FAILED (%s) with exit code %d\n--- stdout ---\n%s\n--- stderr ---\n%s" % (key, status.returncode, status.stdout, status.stderr))
+              print("FAILED (%s) with exit code %d" % (key, status.returncode))
 
+          # retry pushes that failed above; fails the run if pushing is broken
           subprocess.run("git push origin gh-pages", shell=True, check=True)
           if had_failure:
             sys.exit(1)
