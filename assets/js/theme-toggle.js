@@ -16,17 +16,18 @@
     }
   }
 
-  function currentTheme() {
-    var theme = storedTheme();
-    if (theme) return theme;
+  function osTheme() {
     return (media && media.matches) ? 'dark' : 'light';
+  }
+
+  function currentTheme() {
+    return storedTheme() || osTheme();
   }
 
   function apply(theme) {
     root.setAttribute('data-theme', theme);
     if (button) {
       button.setAttribute('aria-pressed', String(theme === 'dark'));
-      button.setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' mode');
     }
   }
 
@@ -34,8 +35,18 @@
 
   if (button) {
     button.addEventListener('click', function() {
-      var theme = currentTheme() === 'dark' ? 'light' : 'dark';
-      try { localStorage.setItem(STORAGE_KEY, theme); } catch (e) {}
+      // read the current attribute rather than re-deriving the theme, so
+      // the toggle keeps working when storage is unavailable
+      var theme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try {
+        // matching the OS preference clears the stored choice, so the
+        // site goes back to following the system setting
+        if (theme === osTheme()) {
+          localStorage.removeItem(STORAGE_KEY);
+        } else {
+          localStorage.setItem(STORAGE_KEY, theme);
+        }
+      } catch (e) {}
       apply(theme);
     });
   }
