@@ -97,3 +97,194 @@ ul.mode-selector {
 footer {
   width: 275px;
 }
+
+// Theme-aware color variables. Light values mirror the upstream
+// jekyll-theme-minimal palette exactly; dark mode is layered on top
+// without modifying the theme gem, so switching themes later only
+// requires updating the dark values below. Theme selectors are left to
+// the theme in light mode entirely and only overridden for dark.
+
+:root {
+  color-scheme: light;
+  --color-text: #727272;
+  --color-link: #267CB9;
+  --color-link-hover: #069;
+  --color-border: #e5e5e5;
+  --color-pre-bg: #f8f8f8;
+  --color-surface: #eee;
+  --color-row-highlight: #f8f8f8;
+}
+
+@mixin dark-theme {
+  color-scheme: dark;
+  --color-text: #8b949e;
+  --color-link: #4493f8;
+  --color-link-hover: #58a6ff;
+  --color-border: #30363d;
+  --color-pre-bg: #161b22;
+  --color-surface: #21262d;
+  --color-row-highlight: #21262d; // badge links land on this row, so it must stand out
+
+  body {
+    background-color: #0d1117;
+    color: var(--color-text);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: #e6edf3;
+  }
+
+  strong {
+    color: #e6edf3;
+  }
+
+  dt {
+    color: #c9d1d9;
+  }
+
+  a {
+    color: var(--color-link);
+  }
+
+  a:hover, a:focus {
+    color: var(--color-link-hover);
+  }
+
+  a small {
+    color: var(--color-text);
+  }
+
+  blockquote {
+    border-left: 1px solid var(--color-border);
+  }
+
+  code, pre {
+    color: #e6edf3;
+  }
+
+  pre {
+    background: var(--color-pre-bg);
+    border: 1px solid var(--color-border);
+  }
+
+  // below 960px the theme draws a #e5e5e5 border above and below the
+  // section, which shows up as two bright lines on the dark background
+  section {
+    border-color: var(--color-border);
+  }
+
+  th, td {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  th {
+    color: #c9d1d9;
+  }
+
+  hr {
+    background: var(--color-border);
+  }
+
+  ul.country-list {
+    > li {
+      border: 1px solid var(--color-border);
+    }
+  }
+
+  ul.mode-selector {
+    li.active {
+      background-color: var(--color-surface);
+    }
+  }
+
+  // code blocks generated from markdown are wrapped in .highlight, and
+  // the theme's rouge palette is tuned for light backgrounds, so every
+  // token colour needs a dark-friendly equivalent
+  .highlight {
+    background-color: var(--color-pre-bg);
+
+    .cm, .c, .cd, .c1, .cs, .cp { color: #8b949e; }
+    .err { color: #f85149; background-color: transparent; }
+    .gd { color: #ffa198; background-color: rgba(248, 81, 73, 0.15); }
+    .ge, .gh { color: #c9d1d9; }
+    .gr, .gt, .ne { color: #f85149; }
+    .gi { color: #7ee787; background-color: rgba(46, 160, 67, 0.15); }
+    .go, .gp, .gu, .bp { color: #8b949e; }
+    .w { color: #6e7681; }
+    .kc, .kd, .kn, .kp, .kr, .k, .kv, .o, .ow { color: #ff7b72; }
+    .kt, .nc, .nd, .ni, .nf, .nl, .nn { color: #d2a8ff; }
+    .mf, .mh, .il, .mi, .mo, .m, .mb, .mx, .nb, .no, .vc, .vg, .vi, .nv { color: #79c0ff; }
+    .sb, .sc, .sd, .s2, .se, .sh, .si, .sx, .sr, .s1, .ss, .s { color: #a5d6ff; }
+    .na, .nt { color: #7ee787; }
+  }
+}
+
+// screen only: printed pages keep the theme's colours, since browsers
+// drop the dark background when printing but would keep the light text
+@media screen {
+  html[data-theme="dark"] {
+    @include dark-theme;
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    @include dark-theme;
+  }
+}
+
+tr.user-highlight {
+  font-weight: bold;
+  background-color: var(--color-row-highlight);
+}
+
+// the toggle sits inline with the stars badge so it doesn't occupy
+// its own row in the header
+header p.view {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  padding: 6px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  color: var(--color-text);
+  cursor: pointer;
+
+  &:hover, &:focus-visible {
+    color: var(--color-link);
+    border-color: var(--color-link);
+  }
+
+  svg {
+    display: none;
+  }
+}
+
+// comfortable tap target on touch devices
+@media (pointer: coarse) {
+  .theme-toggle {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+// the moon shows when the site renders light, the sun when it renders dark
+html:not([data-theme="dark"]) .theme-toggle .icon-moon { display: block; }
+html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .theme-toggle {
+    .icon-sun { display: block; }
+    .icon-moon { display: none; }
+  }
+}
