@@ -57,4 +57,9 @@
       if (!storedTheme()) apply(e.matches ? 'dark' : 'light');
     });
   }
+
+  // follow a choice made in another tab
+  window.addEventListener('storage', function(e) {
+    if (e.key === STORAGE_KEY) apply(currentTheme());
+  });
 })();
