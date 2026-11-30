@@ -43,15 +43,23 @@ The [original project](https://github.com/lauripiispanen/most-active-github-user
 
 This could be due to a number of things.
 
-1) Firstly, GitHub API doesn't allow sorting by contributions, so instead it is first sorted by number of followers to get a larger list, which is then sorted by contributions. This means you need a minimum number of followers to be on this list. Each page shows the minimum number of followers needed.
+1) Firstly, GitHub API doesn't allow sorting by contributions, so each location first takes its 1,000 most-followed users and then ranks those by contributions. This means you need a minimum number of followers to be on this list, and each page shows that minimum. Each tab then lists only the top 256.
 
 2) You live in a city which is not included in the query. Unfortunately the query is free-text and not strictly geographical. Rural areas may be excluded from the list, but you can often remedy this by adding the country name to your location in GitHub.
 
-3) You have mostly private commits. These are included too, but they are not listed on the main country page anymore. Instead you will find a subpage with a list that also has private contributions included. This arrangement is done to favor open source contributions over private contributions.
+3) You have mostly private contributions. These only count on the **All** tab of each location's page. This arrangement is done to favor open source contributions over private contributions.
+
+### What do the tabs on a location's page mean?
+
+Each tab ranks the same 1,000 most-followed users by a different count over the last year, and lists the top 256:
+
+* **Commits** (the default): public commits.
+* **Contributions**: all public contributions, such as commits, pull requests, issues and reviews.
+* **All**: public and private contributions, for users who show private contributions on their profile.
 
 ### Why is my contribution count not the same as on my GitHub profile?
 
-Depending on your settings, your GitHub profile displays either only your public contributions or both your public and private ones. commits.top by default shows only public contributions, but public+private count is accessible on a subpage on each region page. You can use the [GitHub API GraphQL Explorer](https://developer.github.com/v4/explorer/) and run the following query to see what the API returns for your user:
+Depending on your settings, your GitHub profile displays either only your public contributions or both your public and private ones. committers.top's default **Commits** tab counts only public commits; the **Contributions** tab counts all public contributions, and the **All** tab adds private ones. You can use the [GitHub API GraphQL Explorer](https://developer.github.com/v4/explorer/) and run the following query to see what the API returns for your user:
 
 ```
 query { 
