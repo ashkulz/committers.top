@@ -80,9 +80,8 @@ jobs:
           # find stale locations, oldest first
           get_mtime = lambda n: datetime.date.fromisoformat(subprocess.run(["git", "log", "-1", "--pretty=%as", n], capture_output=True, text=True).stdout.strip())
           locations = sorted([get_mtime(n), os.path.basename(n)] for n in glob.glob("_data/locations/*.yml"))
-          today     = datetime.date.today()
           for mtime, filename in locations:
-            if (today - mtime).days >= STALE_DAYS:
+            if (datetime.date.today() - mtime).days >= STALE_DAYS:
               to_process.append(os.path.splitext(filename)[0])
 
           if not regenerated and len(to_process) == 0:
@@ -107,7 +106,7 @@ jobs:
             if status.returncode == 0:
               with open("_data/locations/%s.yml" % key, "w") as f:
                 f.write("page: %s.html\n%s" % (key, status.stdout))
-              subprocess.run('git add _data/locations/%s.yml && git commit -m "%s: updates for %s"' % (key, preset, today.isoformat()), shell=True, check=True)
+              subprocess.run('git add _data/locations/%s.yml && git commit -m "%s: updates for %s"' % (key, preset, datetime.date.today().isoformat()), shell=True, check=True)
               subprocess.run("git push origin gh-pages", shell=True) # keep each location if the job is cut short
               processed += 1
             else:
