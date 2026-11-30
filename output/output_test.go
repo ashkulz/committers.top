@@ -41,4 +41,3 @@ func TestCsvOutput_SortsByContributionsAndRespectsAmount(t *testing.T) {
 		t.Fatalf("rank 2 login mismatch: got %q want %q", got, want)
 	}
 }
-
