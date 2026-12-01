@@ -17,16 +17,24 @@ var (
 	firstArg     = regexp.MustCompile(`first: (\d+)`)
 	afterArg     = regexp.MustCompile(`after: "(\d+)"`)
 	followersArg = regexp.MustCompile(`followers:<(\d+)`)
+	userArg      = regexp.MustCompile(`user\(login: "(\w+)"\)`)
 )
+
+var fakeCounts = map[string]interface{}{
+	"contributionCalendar":         map[string]interface{}{"totalContributions": 10},
+	"totalCommitContributions":     5,
+	"restrictedContributionsCount": 1,
+}
 
 // fakeSearch serves the GraphQL user search from memory. It honours
 // followers:<N, first, after and the 1000-result cap of GitHub search.
 type fakeSearch struct {
 	followers []int  // one entry per user, sorted descending
 	poison    string // login whose full data never loads
+	inParts   string // login whose counts load only one per query
 	failEvery int    // when > 0, every failEvery-th request returns a non-JSON body
 	requests  int
-	failures  int // requests that failed on the poison user
+	failures  int // requests that failed on the poison or inParts user
 }
 
 func login(i int) string { return fmt.Sprintf("user%d", i) }
@@ -49,6 +57,20 @@ func (f *fakeSearch) wrapper() net.Wrapper {
 }
 
 func (f *fakeSearch) respond(q string) []byte {
+	if m := userArg.FindStringSubmatch(q); m != nil {
+		counts := map[string]interface{}{}
+		for name, value := range fakeCounts {
+			if strings.Contains(q, name) {
+				counts[name] = value
+			}
+		}
+		if m[1] == f.poison || len(counts) > 1 {
+			return []byte(`{"data": {"user": null}, "errors": [{"type": "RESOURCE_LIMITS_EXCEEDED"}]}`)
+		}
+		out, _ := json.Marshal(map[string]interface{}{"data": map[string]interface{}{"user": map[string]interface{}{"contributionsCollection": counts}}})
+		return out
+	}
+
 	first, _ := strconv.Atoi(firstArg.FindStringSubmatch(q)[1])
 	offset := 0
 	if m := afterArg.FindStringSubmatch(q); m != nil {
@@ -74,7 +96,7 @@ func (f *fakeSearch) respond(q string) []byte {
 	edges := []interface{}{}
 	for pos := offset; pos < offset+first && pos < len(matching); pos++ {
 		i := matching[pos]
-		if full && login(i) == f.poison {
+		if full && (login(i) == f.poison || login(i) == f.inParts) {
 			f.failures++
 			out, _ := json.Marshal(map[string]interface{}{
 				"data":   nil,
@@ -87,14 +109,10 @@ func (f *fakeSearch) respond(q string) []byte {
 			"login":      login(i),
 			"followers":  map[string]interface{}{"totalCount": f.followers[i]},
 		}
+		node["avatarUrl"] = "https://example.com/" + login(i)
+		node["organizations"] = map[string]interface{}{"nodes": []interface{}{}}
 		if full {
-			node["avatarUrl"] = "https://example.com/" + login(i)
-			node["organizations"] = map[string]interface{}{"nodes": []interface{}{}}
-			node["contributionsCollection"] = map[string]interface{}{
-				"contributionCalendar":         map[string]interface{}{"totalContributions": 10},
-				"totalCommitContributions":     5,
-				"restrictedContributionsCount": 1,
-			}
+			node["contributionsCollection"] = fakeCounts
 		}
 		edges = append(edges, map[string]interface{}{"cursor": strconv.Itoa(pos), "node": node})
 	}
@@ -148,6 +166,14 @@ func assertLogins(t *testing.T, got []string, want []string) {
 
 func TestSearchUsersReturnsEveryUser(t *testing.T) {
 	assertLogins(t, search(t, newFake(23), 23), expected(23, ""))
+}
+
+// A user whose counts GitHub can't return together is loaded one count per
+// query instead of being skipped.
+func TestSearchUsersLoadsCountsOnePerQuery(t *testing.T) {
+	f := newFake(23)
+	f.inParts = "user7"
+	assertLogins(t, search(t, f, 23), expected(23, ""))
 }
 
 // One user whose data GitHub can never return used to fail every retry, and so

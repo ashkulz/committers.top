@@ -71,7 +71,8 @@ const (
 // retryDelay is a variable so tests can run without sleeping.
 var retryDelay = 10 * time.Second
 
-const userFields = `
+// detailFields are a user's fields other than the contribution counts.
+const detailFields = `
   login
   avatarUrl
   name
@@ -83,7 +84,9 @@ const userFields = `
   }
   followers {
     totalCount
-  }
+  }`
+
+const userFields = detailFields + `
   contributionsCollection {
     contributionCalendar {
       totalContributions
@@ -150,6 +153,47 @@ func (client HTTPGithubClient) searchPage(q string, first int, after string, fie
 	return response.Data.Search.Edges, response.Data.Search.UserCount, nil
 }
 
+// countFields are the contribution counts, loaded one per query for a user
+// whose counts GitHub can't return together.
+var countFields = []string{
+	"contributionCalendar { totalContributions }",
+	"totalCommitContributions",
+	"restrictedContributionsCount",
+}
+
+// pageInParts loads a one-user page with each of the user's contribution
+// counts in its own query.
+func (client HTTPGithubClient) pageInParts(q string, after string) ([]interface{}, int, error) {
+	edges, userCount, err := client.searchPage(q, 1, after, detailFields)
+	if err != nil || len(edges) == 0 {
+		return edges, userCount, err
+	}
+	userNode := edges[0].(map[string]interface{})["node"].(map[string]interface{})
+	counts := map[string]interface{}{}
+	for _, field := range countFields {
+		graphQl := fmt.Sprintf(`query { user(login: "%s") { contributionsCollection { %s } } }`, userNode["login"], field)
+		request, _ := json.Marshal(map[string]string{"query": graphQl})
+		body, err := client.Request("https://api.github.com/graphql", string(request))
+		if err != nil {
+			return nil, 0, err
+		}
+		var response struct {
+			Data struct {
+				User struct{ ContributionsCollection map[string]interface{} }
+			}
+		}
+		if err := json.Unmarshal(body, &response); err != nil || response.Data.User.ContributionsCollection == nil {
+			return nil, 0, fmt.Errorf("could not load %s's %s alone: %.200s", userNode["login"], field, body)
+		}
+		for name, value := range response.Data.User.ContributionsCollection {
+			counts[name] = value
+		}
+	}
+	userNode["contributionsCollection"] = counts
+	log.Printf("Loaded %s one count at a time", userNode["login"])
+	return edges, userCount, nil
+}
+
 func (client HTTPGithubClient) SearchUsers(query UserSearchQuery) (GithubSearchResults, error) {
 	users := []User{}
 	userLogins := map[string]bool{}
@@ -200,6 +244,12 @@ Pages:
 				if pageFailures < skipAfter {
 					continue
 				}
+				// GitHub can often still return that user's counts one per query.
+				if edgeNodes, userCount, err = client.pageInParts(q, previousCursor); err != nil {
+					log.Println(err)
+				}
+			}
+			if err != nil { // still failing: step past that user
 				skipEdges, _, skipErr := client.searchPage(q, 1, previousCursor, skipFields)
 				if skipErr != nil {
 					continue // the search itself is failing, not one user
