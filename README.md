@@ -26,12 +26,29 @@ Contributions are accepted. Please report issues or make pull requests against e
 
 ### Preset Changes
 
-When sending PRs for changes to just `presets.go`, please ensure that you do the following (_replace `ashkulz` with your username in the links below_):
+A preset in `presets.go` is a list of `location:` search terms: users whose location matches any `include` term are counted, unless it also matches an `exclude` term. Terms match whole words in the free-text location, ignoring case (`wien` doesn't match "Wiener Neustadt"), but accented letters aren't treated as plain ones (`pölten` doesn't match "Polten").
 
-* Make sure that both your PR branch and the `gh-pages` branch on your fork are up-to-date with upstream (_be sure **not** to use "Copy the `master` branch only" option when forking_).
-* Go to your fork's [daily update workflow](https://github.com/ashkulz/committers.top/actions/workflows/daily_update.yml) and trigger the workflow via "Run workflow" with your PR branch.
-* A commit should get pushed to the [`gh-pages` branch](https://github.com/ashkulz/committers.top/tree/gh-pages) and verify that the changes look good.
-* Reference the commit when making the PR, so that it's clear what the impact of merging the PR would be.
+When adding or changing a preset:
+
+* **Fork with "Copy the `master` branch only".** The `gh-pages` branch holds the generated pages, including people's names and contribution counts, and isn't needed.
+* **Choose places by a rule you can state**, such as the N largest cities on Wikipedia's list for the country plus any state capitals, and give the rule in the PR. Include the country's name in its own languages and scripts, as the Mongolia (`монгол`) and Iraq (`العراق`) presets do.
+* **Check what each term matches** before adding it, for example with the [GitHub CLI](https://cli.github.com/):
+
+  ```
+  gh api graphql -f query='query { search(type: USER, query: "type:user location:vizcaya", first: 20) { userCount nodes { ... on User { location } } } }'
+  ```
+
+  Drop terms that match nobody. For a name shared with another place, use a more specific term or an `exclude`: `vizcaya` also matched Nueva Vizcaya in the Philippines, so the Basque Country preset excludes `nueva+vizcaya`, and Mongolia excludes `inner+mongolia`.
+* **Join multi-word names with `+`** to match the whole phrase: `baden+bei+wien` matches only that town, while `baden` alone matches over a thousand users, mostly in Germany and Switzerland. Add the spellings people use without accents, such as `pölten`, `poelten` and `polten`.
+* **Run the preset locally** with a token (see above):
+
+  ```
+  go run . --token paste-your-token-here --preset <name> --output yaml
+  ```
+
+  In the PR, give the `total_user_count` and `min_followers_required` it prints, next to the current figures on the location's page.
+
+Since locations are free text, a profile that names several places shows up in all of them; a preset change can't fix that.
 
 ## FAQ
 
@@ -59,11 +76,12 @@ Each tab ranks the same 1,000 most-followed users by a different count over the 
 
 ### Why is my contribution count not the same as on my GitHub profile?
 
-Depending on your settings, your GitHub profile displays either only your public contributions or both your public and private ones. committers.top's default **Commits** tab counts only public commits; the **Contributions** tab counts all public contributions, and the **All** tab adds private ones. You can use the [GitHub API GraphQL Explorer](https://developer.github.com/v4/explorer/) and run the following query to see what the API returns for your user:
+Depending on your settings, your GitHub profile displays either only your public contributions or both your public and private ones. committers.top's default **Commits** tab counts only public commits; the **Contributions** tab counts all public contributions, and the **All** tab adds private ones. You can run the following query with the [GitHub CLI](https://cli.github.com/) to see what the API returns for your user:
 
 ```
-query { 
-  viewer { 
+gh api graphql -f query='
+query {
+  viewer {
     login
     contributionsCollection {
       restrictedContributionsCount
@@ -72,5 +90,5 @@ query {
       }
     }
   }
-}
+}'
 ```
