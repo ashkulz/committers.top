@@ -1,28 +1,28 @@
 # Most Active GitHub Users Counter
 
-This CLI tool queries the GitHub GraphQL API for users and ranks them according to number of contributions. Several preset locations are provided.
+This is the code behind [committers.top](https://committers.top), which ranks the most active GitHub users in each location. It's also a CLI tool that queries the GitHub GraphQL API for users and ranks them by their contributions, with presets for many countries and regions.
 
 **GitHub Token**
 
-In order to make requests against the GitHub API one needs an access token, which can be created [here](https://github.com/settings/tokens). The token needs `read:org` and `read:user` permissions.
+Requests to the GitHub API need an access token, which can be created [here](https://github.com/settings/tokens). It doesn't need any scopes, since everything the tool reads is public. Pass it with `--token`, or set `GITHUB_TOKEN` instead to keep it out of your shell history.
 
 **Example usage (dev environment):**
 
 ```
-go run *.go \
+go run . \
    --token paste-your-token-here \
-   --preset worldwide \
+   --preset germany \
    --amount 500 \
    --consider 1000 \
    --output csv \
    --file ./output.csv
 ```
 
-## Contribution
+## Contributing
 
-Contributions are accepted. Please report issues or make pull requests against either `master` or [branch for the website](https://github.com/ashkulz/committers.top/tree/gh-pages) as appropriate.
+Issues and pull requests are welcome: against `master` for the code, or against the [`gh-pages` branch](https://github.com/ashkulz/committers.top/tree/gh-pages) for the website. Only website changes need `gh-pages`, which also holds the generated pages with people's names and contribution counts.
 
-*Please use the provided precommit hooks and run `go fmt`, `go vet` and `go lint` liberally.*
+*Please run `go fmt` and `go vet` before sending a PR; CI also runs `go vet`, `go build` and `go test`.*
 
 ### Preset Changes
 
@@ -46,21 +46,17 @@ When adding or changing a preset:
   go run . --token paste-your-token-here --preset <name> --output yaml
   ```
 
-  In the PR, give the `total_user_count` and `min_followers_required` it prints, next to the current figures on the location's page.
+  Quote names with spaces, like `--preset "basque country"`; `--list-presets` lists them all. In the PR, give the `total_user_count` and `min_followers_required` it prints, next to the current figures on the location's page.
 
 Since locations are free text, a profile that names several places shows up in all of them; a preset change can't fix that.
 
 ## FAQ
 
-### Why is this running on a different domain?
-
-The [original project](https://github.com/lauripiispanen/most-active-github-users-counter) by [@lauripiispanen](https://github.com/lauripiispanen) seems to have been archived. I also thought that `committers.top` was a more appropriate domain name and quickly grabbed it :grinning:
-
 ### Why am I not on this list?
 
 This could be due to a number of things.
 
-1) Firstly, GitHub API doesn't allow sorting by contributions, so each location first takes its 1,000 most-followed users and then ranks those by contributions. This means you need a minimum number of followers to be on this list, and each page shows that minimum. Each tab then lists only the top 256.
+1) GitHub's API doesn't allow sorting by contributions, so each location first takes its 1,000 most-followed users and then ranks those by contributions. This means you need a minimum number of followers to be on this list, and each page shows that minimum. Each tab then lists only the top 256.
 
 2) You live in a city which is not included in the query. Unfortunately the query is free-text and not strictly geographical. Rural areas may be excluded from the list, but you can often remedy this by adding the country name to your location in GitHub.
 
@@ -84,6 +80,7 @@ query {
   viewer {
     login
     contributionsCollection {
+      totalCommitContributions
       restrictedContributionsCount
       contributionCalendar {
         totalContributions
