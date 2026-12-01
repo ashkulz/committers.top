@@ -24,7 +24,7 @@ var PRESETS = map[string]QueryPreset{
 	},
 	"austria": QueryPreset{
 		title:   "Austria",
-		include: []string{"austria", "österreich", "vienna", "wien", "linz", "salzburg", "graz", "innsbruck", "klagenfurt", "wels", "dornbirn"},
+		include: []string{"austria", "österreich", "vienna", "wien", "graz", "linz", "salzburg", "innsbruck", "klagenfurt", "villach", "wels", "pölten", "poelten", "polten", "dornbirn", "wiener+neustadt", "steyr", "feldkirch", "bregenz", "leonding", "klosterneuburg", "baden+bei+wien", "traun", "wolfsberg", "leoben", "eisenstadt"},
 	},
 	"armenia": QueryPreset{
 		title:   "Armenia",
