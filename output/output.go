@@ -15,10 +15,19 @@ import (
 	"most-active-github-users-counter/top"
 )
 
+// Yearly counts above these usually come from automation. Each tab also applies
+// the limits of the narrower tabs whose counts it includes.
+// See https://github.com/ashkulz/committers.top/issues/22
+const (
+	commitsLimit       = 7500  // Commits tab, ~20/day
+	contributionsLimit = 10000 // Contributions tab, ~27/day
+	allLimit           = 20000 // All tab, ~55/day
+)
+
 type Format func(results github.GithubSearchResults, writer io.Writer, options top.Options) error
 
 func PlainOutput(results github.GithubSearchResults, writer io.Writer, options top.Options) error {
-	users := GithubUserList(results.Users).TopPrivate(options.Amount)
+	users := GithubUserList(results.Users).withinLimits(overAll).TopPrivate(options.Amount)
 	fmt.Fprintln(writer, "USERS\n--------")
 	for i, user := range users {
 		fmt.Fprintf(writer, "#%+v: %+v (%+v):%+v (%+v) %+v\n", i+1, user.Name, user.Login, user.ContributionCount, user.Company, strings.Join(user.Organizations, ","))
@@ -31,7 +40,7 @@ func PlainOutput(results github.GithubSearchResults, writer io.Writer, options t
 }
 
 func CsvOutput(results github.GithubSearchResults, writer io.Writer, options top.Options) error {
-	users := GithubUserList(results.Users).TopPrivate(options.Amount)
+	users := GithubUserList(results.Users).withinLimits(overAll).TopPrivate(options.Amount)
 	w := csv.NewWriter(writer)
 	if err := w.Write([]string{"rank", "name", "login", "contributions", "company", "organizations"}); err != nil {
 		return err
@@ -91,15 +100,15 @@ func YamlOutput(results github.GithubSearchResults, writer io.Writer, options to
 		}
 	}
 
-	topPublic := users.TopCommits(options.Amount)
+	topPublic := users.withinLimits(overCommits).TopCommits(options.Amount)
 	fmt.Fprintln(writer, "users:")
 	outputUsers(topPublic, selectCommits)
 
-	topContributions := users.TopPublic(options.Amount)
+	topContributions := users.withinLimits(overContributions).TopPublic(options.Amount)
 	fmt.Fprintln(writer, "users_public_contributions:")
 	outputUsers(topContributions, selectPublicContributions)
 
-	topPrivate := users.TopPrivate(options.Amount)
+	topPrivate := users.withinLimits(overAll).TopPrivate(options.Amount)
 	fmt.Fprintln(writer, "\nprivate_users:")
 	outputUsers(topPrivate, selectContributions)
 
@@ -156,6 +165,29 @@ func clone(users GithubUserList) GithubUserList {
 }
 
 type GithubUserList []github.User
+
+func overCommits(u github.User) bool {
+	return u.CommitsCount > commitsLimit
+}
+
+func overContributions(u github.User) bool {
+	return overCommits(u) || u.PublicContributionCount > contributionsLimit
+}
+
+func overAll(u github.User) bool {
+	return overContributions(u) || u.ContributionCount > allLimit
+}
+
+// withinLimits returns the users that aren't over a limit.
+func (users GithubUserList) withinLimits(over func(github.User) bool) GithubUserList {
+	kept := GithubUserList{}
+	for _, u := range users {
+		if !over(u) {
+			kept = append(kept, u)
+		}
+	}
+	return kept
+}
 
 func (users GithubUserList) TopCommits(amount int) GithubUserList {
 	u := TopCommitsUsers(clone(users))

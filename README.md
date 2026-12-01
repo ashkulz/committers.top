@@ -18,6 +18,8 @@ go run . \
    --file ./output.csv
 ```
 
+The `plain` and `csv` outputs rank by all contributions, so they leave out users above the **All** tab's yearly limits (see the FAQ).
+
 ## Contributing
 
 Issues and pull requests are welcome: against `master` for the code, or against the [`gh-pages` branch](https://github.com/ashkulz/committers.top/tree/gh-pages) for the website. Only website changes need `gh-pages`, which also holds the generated pages with people's names and contribution counts.
@@ -62,9 +64,17 @@ This could be due to a number of things.
 
 3) You have mostly private contributions. These only count on the **All** tab of each location's page. This arrangement is done to favor open source contributions over private contributions.
 
+4) Your activity is above the yearly limits:
+
+   * **Commits**: 7,500 commits (~20/day)
+   * **Contributions**: 10,000 public contributions (~27/day)
+   * **All**: 20,000 contributions (~55/day)
+
+   Counts that high usually come from automation, so they leave you out of that tab and of the wider tabs whose counts include them. The limits measure volume, not how the activity is produced, so some very prolific people are over them too. Like the counts, they cover the last year, so you're back on a later refresh once your counts drop. If automation is what pushes you over, make those commits as a bot account (for example `github-actions[bot]`) rather than your own, so they don't count towards your profile. If you think the limits are wrong, open an issue explaining why, but don't expect them to be loosened.
+
 ### What do the tabs on a location's page mean?
 
-Each tab ranks the same 1,000 most-followed users by a different count over the last year, and lists the top 256:
+Each tab ranks the 1,000 most-followed users by a different count over the last year, leaves out those above its yearly limits, and lists the top 256:
 
 * **Commits** (the default): public commits.
 * **Contributions**: all public contributions, such as commits, pull requests, issues and reviews.
