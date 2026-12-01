@@ -73,6 +73,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	data.Users = withinPresetLimit(data.Users, locations)
 
 	var writer *bufio.Writer
 	if *fileName != "" {

@@ -4,8 +4,17 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"log"
+	"slices"
 	"strings"
+	"unicode"
+
+	"most-active-github-users-counter/github"
 )
+
+// A profile whose location matches more presets than this would show up on
+// each of their pages, so it's left out of all of them instead.
+const maxPresetMatches = 4
 
 type QueryPreset struct {
 	title   string
@@ -649,4 +658,41 @@ func PresetChecksum(name string) string {
 	hash := sha256.New()
 	io.WriteString(hash, fmt.Sprintf("%+v", Preset(name)))
 	return fmt.Sprintf("%x", hash.Sum(nil))
+}
+
+// withinPresetLimit drops the users whose location matches more than
+// maxPresetMatches presets, unless the search ignores location (Worldwide).
+func withinPresetLimit(users []github.User, locations []string) []github.User {
+	if len(locations) == 0 {
+		return users
+	}
+	return slices.DeleteFunc(users, func(u github.User) bool {
+		count, words := 0, searchWords(u.Location)
+		for _, preset := range PRESETS {
+			if hasAnyTerm(words, preset.include) && !hasAnyTerm(words, preset.exclude) {
+				count++
+			}
+		}
+		if count > maxPresetMatches {
+			log.Printf("Leaving out %s: their location matches %d presets", u.Login, count)
+			return true
+		}
+		return false
+	})
+}
+
+// hasAnyTerm reports whether words, as returned by searchWords, contain any of the terms.
+func hasAnyTerm(words string, terms []string) bool {
+	return slices.ContainsFunc(terms, func(term string) bool {
+		return strings.Contains(words, searchWords(term))
+	})
+}
+
+// searchWords lowercases text and drops punctuation like GitHub's search does
+// (",+DE" is just "de"), padding the words with spaces so only whole ones match.
+func searchWords(text string) string {
+	words := strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+	return " " + strings.Join(words, " ") + " "
 }

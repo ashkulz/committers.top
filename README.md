@@ -50,7 +50,7 @@ When adding or changing a preset:
 
   Quote names with spaces, like `--preset "basque country"`; `--list-presets` lists them all. In the PR, give the `total_user_count` and `min_followers_required` it prints, next to the current figures on the location's page.
 
-Since locations are free text, a profile that names several places shows up in all of them; a preset change can't fix that.
+Since locations are free text, a profile that names several places shows up in all of them, unless it matches more than four presets (see the FAQ); a preset change can't fix that.
 
 ## FAQ
 
@@ -71,6 +71,8 @@ This could be due to a number of things.
    * **All**: 20,000 contributions (~55/day)
 
    Counts that high usually come from automation, so they leave you out of that tab and of the wider tabs whose counts include them. The limits measure volume, not how the activity is produced, so some very prolific people are over them too. Like the counts, they cover the last year, so you're back on a later refresh once your counts drop. If automation is what pushes you over, make those commits as a bot account (for example `github-actions[bot]`) rather than your own, so they don't count towards your profile. If you think the limits are wrong, open an issue explaining why, but don't expect them to be loosened.
+
+5) Your location matches more than four of the site's locations, for example because it lists many countries. Rather than show such a profile on every one of their pages, it's left out of all of them. Some place names match more than one location, so list just the places you want to be ranked in.
 
 ### What do the tabs on a location's page mean?
 

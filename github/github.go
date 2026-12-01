@@ -77,6 +77,7 @@ const detailFields = `
   avatarUrl
   name
   company
+  location
   organizations(first: 100) {
     nodes {
       login
@@ -323,6 +324,7 @@ Pages:
 					AvatarURL:                avatarURL,
 					Name:                     name,
 					Company:                  company,
+					Location:                 strPropOrEmpty(userNode, "location"),
 					Organizations:            organizations,
 					FollowerCount:            followerCount,
 					ContributionCount:        contributionCount,
@@ -391,6 +393,7 @@ type User struct {
 	AvatarURL                string
 	Name                     string
 	Company                  string
+	Location                 string
 	Organizations            []string
 	FollowerCount            int
 	ContributionCount        int

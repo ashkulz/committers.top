@@ -111,6 +111,9 @@ func (f *fakeSearch) respond(q string) []byte {
 		}
 		node["avatarUrl"] = "https://example.com/" + login(i)
 		node["organizations"] = map[string]interface{}{"nodes": []interface{}{}}
+		if strings.Contains(q, "  location\n") {
+			node["location"] = "near " + login(i)
+		}
 		if full {
 			node["contributionsCollection"] = fakeCounts
 		}
@@ -174,6 +177,23 @@ func TestSearchUsersLoadsCountsOnePerQuery(t *testing.T) {
 	f := newFake(23)
 	f.inParts = "user7"
 	assertLogins(t, search(t, f, 23), expected(23, ""))
+}
+
+// Locations are requested and kept, for the cap on how many presets one
+// matches, including for a user whose counts load one per query.
+func TestSearchUsersKeepsLocations(t *testing.T) {
+	f := newFake(3)
+	f.inParts = "user1"
+	retryDelay = 0
+	results, err := NewGithubClient(f.wrapper()).SearchUsers(UserSearchQuery{Q: "type:user location:test", Sort: "followers", Order: "desc", MaxUsers: 3})
+	if err != nil || len(results.Users) != 3 {
+		t.Fatalf("got %d users, error %v", len(results.Users), err)
+	}
+	for i, user := range results.Users {
+		if want := "near " + login(i); user.Location != want {
+			t.Errorf("%s: got location %q, want %q", user.Login, user.Location, want)
+		}
+	}
 }
 
 // One user whose data GitHub can never return used to fail every retry, and so
