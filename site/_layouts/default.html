@@ -141,7 +141,7 @@
           {% for user in users %}
             <tr id="{{user.login}}">
               <td>{{user.rank}}.</td>
-              <td><a href="https://github.com/{{user.login}}">{{user.login}}</a><br>({{user.name}})</td>
+              <td><a href="https://github.com/{{user.login}}">{{user.login}}</a><br>({{user.name | escape}})</td>
               <td>{{user.contributions}}</td>
               <td class="photo"><img data-src="{{user.avatarUrl}}&s=40" width="40" height="40" class="lazyload" alt="Avatar for {{user.login}}" /></td>
             </tr>
