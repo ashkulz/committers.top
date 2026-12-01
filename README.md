@@ -41,7 +41,7 @@ When adding or changing a preset:
   ```
 
   Drop terms that match nobody. For a name shared with another place, use a more specific term or an `exclude`: `vizcaya` also matched Nueva Vizcaya in the Philippines, so the Basque Country preset excludes `nueva+vizcaya`, and Mongolia excludes `inner+mongolia`.
-* **Join multi-word names with `+`** to match the whole phrase: `baden+bei+wien` matches only that town, while `baden` alone matches over a thousand users, mostly in Germany and Switzerland. Add the spellings people use without accents, such as `pölten`, `poelten` and `polten`.
+* **Join multi-word names with `+`** to require all their words, in any order: `baden+bei+wien` matches only that town, while `baden` alone matches over a thousand users, mostly in Germany and Switzerland. Add the spellings people use without accents, such as `pölten`, `poelten` and `polten`.
 * **Run the preset locally** with a token (see above):
 
   ```

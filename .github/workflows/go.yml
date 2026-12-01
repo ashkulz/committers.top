@@ -29,3 +29,9 @@ jobs:
 
     - name: Test
       run: go test -v ./...
+
+    - name: Test against GitHub's search
+      continue-on-error: true # live profiles change, so this can fail without the code being wrong
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: go test -v -run TestLive .

@@ -681,10 +681,14 @@ func withinPresetLimit(users []github.User, locations []string) []github.User {
 	})
 }
 
-// hasAnyTerm reports whether words, as returned by searchWords, contain any of the terms.
+// hasAnyTerm reports whether words, as returned by searchWords, contain every
+// word of any of the terms, in any order as GitHub's search does.
 func hasAnyTerm(words string, terms []string) bool {
 	return slices.ContainsFunc(terms, func(term string) bool {
-		return strings.Contains(words, searchWords(term))
+		termWords := strings.Fields(searchWords(term))
+		return len(termWords) > 0 && !slices.ContainsFunc(termWords, func(word string) bool {
+			return !strings.Contains(words, " "+word+" ")
+		})
 	})
 }
 
