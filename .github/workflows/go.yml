@@ -18,6 +18,9 @@ jobs:
       with:
         go-version-file: go.mod
 
+    - name: Check formatting
+      run: test -z "$(gofmt -l . | tee /dev/stderr)" # lists unformatted files, and fails if there are any
+
     - name: Vet
       run: go vet -v ./...
 

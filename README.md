@@ -24,7 +24,7 @@ The `plain` and `csv` outputs rank by all contributions, so they leave out users
 
 Issues and pull requests are welcome: against `master` for the code, or against the [`gh-pages` branch](https://github.com/ashkulz/committers.top/tree/gh-pages) for the website. Only website changes need `gh-pages`, which also holds the generated pages with people's names and contribution counts.
 
-*Please run `go fmt` and `go vet` before sending a PR; CI also runs `go vet`, `go build` and `go test`.*
+*Please run `go fmt` and `go vet` before sending a PR; CI checks the formatting and runs `go vet`, `go build` and `go test`.*
 
 ### Preset Changes
 
