@@ -18,7 +18,7 @@ type HTTPGithubClient struct {
 }
 
 func (client HTTPGithubClient) Request(url string, body string) ([]byte, error) {
-	httpClient := &http.Client{}
+	httpClient := &http.Client{Timeout: time.Minute}
 	var req *http.Request
 	var err error
 	if body != "" {
@@ -218,11 +218,8 @@ Pages:
 		perPage := defaultPerPage
 		slowUntil := 0 // after a failed page, one user at a time until past it
 		pageFailures := 0
-		for consumed := 0; consumed < maxPerQuery; {
-			first := perPage
-			if remaining := maxPerQuery - consumed; first > remaining {
-				first = remaining
-			}
+		for consumed := 0; consumed < maxPerQuery && totalCount < query.MaxUsers; {
+			first := min(perPage, maxPerQuery-consumed, query.MaxUsers-totalCount)
 			edgeNodes, userCount, err := client.searchPage(q, first, previousCursor, userFields)
 			if err != nil {
 				retryCount++
@@ -356,32 +353,6 @@ func strPropOrEmpty(obj map[string]interface{}, prop string) string {
 		return ""
 	}
 
-}
-
-func (client HTTPGithubClient) Organizations(login string) ([]string, error) {
-	url := fmt.Sprintf("https://api.github.com/users/%s/orgs", login)
-	body, err := client.Request(url, "")
-	if err != nil {
-		log.Fatalf("error requesting organizations for user %+v", login)
-		return []string{}, err
-	}
-	orgResp := []OrgResponse{}
-	err = json.Unmarshal(body, &orgResp)
-	if err != nil {
-		log.Fatalf("error parsing organizations JSON for user %+v", login)
-		return []string{}, err
-	}
-	orgs := []string{}
-
-	for _, org := range orgResp {
-		orgs = append(orgs, org.Organization)
-	}
-
-	return orgs, err
-}
-
-type OrgResponse struct {
-	Organization string `json:"login"`
 }
 
 func NewGithubClient(wrappers ...net.Wrapper) HTTPGithubClient {
