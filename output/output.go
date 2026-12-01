@@ -87,16 +87,12 @@ func YamlOutput(results github.GithubSearchResults, writer io.Writer, options to
     login: %+v
     avatarUrl: %+v
     contributions: %+v
-    company: %+v
-    organizations: %+v
 `,
 				i+1,
 				strconv.QuoteToASCII(u.Name),
 				strconv.QuoteToASCII(u.Login),
 				u.AvatarURL,
-				contributionCount,
-				strconv.QuoteToASCII(u.Company),
-				strconv.QuoteToASCII(strings.Join(u.Organizations, ",")))
+				contributionCount)
 		}
 	}
 
