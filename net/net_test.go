@@ -41,3 +41,13 @@ func TestWaitsForRateLimit(t *testing.T) {
 		}
 	}
 }
+
+// A timeout's 502 is an error, not a body to parse.
+func TestServerErrorIsAnError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(502) }))
+	defer server.Close()
+	req, _ := http.NewRequest("GET", server.URL, nil)
+	if _, err := MakeRequester(server.Client())(req); err == nil {
+		t.Error("a 502 was returned as a body")
+	}
+}

@@ -61,6 +61,9 @@ func MakeRequester(client *http.Client) Requester {
 			// https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api#secondary-rate-limits
 			resumeAt = time.Now().Add(time.Minute)
 		}
+		if resp.StatusCode >= 500 { // a timeout is a 502 with an HTML page, so don't hand that on as the body
+			return []byte{}, fmt.Errorf("%s from %s", resp.Status, req.URL)
+		}
 
 		bodyText, err := ioutil.ReadAll(resp.Body)
 		if err != nil {
