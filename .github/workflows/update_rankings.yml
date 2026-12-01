@@ -82,8 +82,10 @@ jobs:
               os.remove(filename)
               regenerated = True
 
-          # find stale locations, oldest first
-          get_mtime = lambda n: datetime.date.fromisoformat(subprocess.run(["git", "log", "-1", "--pretty=%as", n], capture_output=True, text=True).stdout.strip())
+          # find stale locations, oldest first, by each file's generated: date; a file without one is oldest
+          def get_mtime(n):
+            m = re.search(r"^generated: (\d{4}-\d{2}-\d{2})", open(n).read(), re.M)
+            return datetime.date.fromisoformat(m.group(1)) if m else datetime.date.min
           locations = sorted([get_mtime(n), os.path.basename(n)] for n in glob.glob("_data/locations/*.yml"))
           for mtime, filename in locations:
             if (datetime.date.today() - mtime).days >= STALE_DAYS:
