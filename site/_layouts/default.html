@@ -89,6 +89,7 @@
           <p><pre><code>githubUsers.sort(_.followers){% if page.location != 'worldwide' %}
            .filter(_.location == '{{location.title}}') {% endif %}
            .take(1000)
+           .filter(_.contributions &lt;= yearlyLimit)
            .sort(_.contributions)
            .take(256)</code></pre>
           </p>
@@ -101,6 +102,7 @@
             This list contains all contributions for each user (public & private).
           {% endif %}
           There are <b>{{location.total_user_count}}</b> total users in the region and you need at least <b>{{location.min_followers_required}}</b> followers to be on this list.
+          Not on this list? <a href="https://github.com/ashkulz/committers.top#why-am-i-not-on-this-list">Here's why that can happen</a>.
           </p>
           <p>
             Badges are also available, which you can include on your profile pages. Simply include the following markdown for users:
