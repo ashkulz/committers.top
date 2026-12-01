@@ -1,7 +1,7 @@
 on:
   workflow_dispatch:
   schedule:
-    - cron: 0 0 * * *
+    - cron: 0 0 * * * # backstop: update rankings starts this after each run that changes gh-pages
 
 name: deploy updated script/data for badges
 jobs:
@@ -9,6 +9,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - name: wait for GitHub Pages to publish the latest gh-pages commit
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha=$(gh api repos/{owner}/{repo}/commits/gh-pages --jq .sha)
+          run=$(gh run list --workflow pages-build-deployment --commit "$sha" --json databaseId --jq '.[0].databaseId')
+          if [ -n "$run" ]; then gh run watch "$run" --interval 10 > /dev/null; fi
       - name: deploy updated script/data for badges
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

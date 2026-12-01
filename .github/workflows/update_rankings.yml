@@ -1,19 +1,19 @@
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7 0 * * *' # once a day; a run that runs out of time starts the next
+    - cron: '7 * * * *' # hourly, as GitHub skips some scheduled runs; a run that runs out of time starts the next
 
 concurrency:
-  group: daily-update
+  group: update-rankings
   cancel-in-progress: false
 
 permissions:
   contents: write # push to gh-pages
-  actions: write  # start the next run
+  actions: write  # start the next run and the badges deploy
 
-name: daily update
+name: update rankings
 jobs:
-  daily_update:
+  update_rankings:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -127,6 +127,8 @@ jobs:
           # GITHUB_TOKEN dispatches still start runs:
           # https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow
           if out_of_time and processed > 0:
-            subprocess.run(["gh", "workflow", "run", "daily_update.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
+            subprocess.run(["gh", "workflow", "run", "update_rankings.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
+          if regenerated or processed > 0: # redeploy the badges from the updated site
+            subprocess.run(["gh", "workflow", "run", "deploy_badges.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
           if failed:
             sys.exit("FAILED: %s" % ", ".join(failed))
