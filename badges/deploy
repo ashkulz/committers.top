@@ -6,10 +6,9 @@ import json, os, sys, subprocess, tempfile
 
 def main(baseurl):
   base_script = open('cloudflare_worker.js').read()
-  
-  with tempfile.NamedTemporaryFile(mode='w+', suffix='.json') as i:
-    subprocess.run(['curl', '-sf', '%s/rank_only.json' % baseurl.rstrip('/'), '-o', i.name], check=True)
-    i.seek(0)
+  baseurl = baseurl.rstrip('/') # the worker adds its own
+
+  with open('../_site/rank_only.json') as i: # built by the deploy workflow
     data = json.loads(i.read())
 
     user_data, org_data, titles = {}, {}, {}

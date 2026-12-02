@@ -9,7 +9,7 @@ concurrency:
 
 permissions:
   contents: write # push to gh-pages
-  actions: write  # start the next run and the badges deploy
+  actions: write  # start the next run and the deploy
 
 name: update rankings
 jobs:
@@ -130,7 +130,7 @@ jobs:
           # https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow
           if out_of_time and processed > 0:
             subprocess.run(["gh", "workflow", "run", "update_rankings.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
-          if regenerated or processed > 0: # redeploy the badges from the updated site
-            subprocess.run(["gh", "workflow", "run", "deploy_badges.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
+          if regenerated or processed > 0: # redeploy with the new data
+            subprocess.run(["gh", "workflow", "run", "deploy.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
           if failed:
             sys.exit("FAILED: %s" % ", ".join(failed))

@@ -1,2 +1,7 @@
 *.yml
 *.csv
+# made by the deploy workflow
+/site/rank_only/
+/site/*.md
+!/site/index.md
+!/site/README.md
