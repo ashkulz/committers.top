@@ -1,10 +1,15 @@
 package github
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
+	"log"
 	"net/http"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -32,6 +37,7 @@ type fakeSearch struct {
 	followers []int  // one entry per user, sorted descending
 	poison    string // login whose full data never loads
 	inParts   string // login whose counts load only one per query
+	broken    string // login whose page fails unless it asks only for login and followers
 	failEvery int    // when > 0, every failEvery-th request returns a non-JSON body
 	requests  int
 	failures  int // requests that failed on the poison or inParts user
@@ -96,7 +102,7 @@ func (f *fakeSearch) respond(q string) []byte {
 	edges := []interface{}{}
 	for pos := offset; pos < offset+first && pos < len(matching); pos++ {
 		i := matching[pos]
-		if full && (login(i) == f.poison || login(i) == f.inParts) {
+		if full && (login(i) == f.poison || login(i) == f.inParts) || login(i) == f.broken && strings.Contains(q, "avatarUrl") {
 			f.failures++
 			out, _ := json.Marshal(map[string]interface{}{
 				"data":   nil,
@@ -232,6 +238,35 @@ func TestSearchUsersSkipsBeforeTheResultCap(t *testing.T) {
 		f := newFake(1100)
 		f.poison = "user10"
 		assertLogins(t, search(t, f, maxUsers), expected(maxUsers, "user10"))
+	}
+}
+
+// An opted-out user is left out as soon as the search sees their login, so the
+// log never names them, even when their data loads in parts, partly or not at all.
+func TestSearchUsersLeavesOutOptedOutUsers(t *testing.T) {
+	saved := optedOut
+	t.Cleanup(func() { optedOut = saved })
+	sum := sha256.Sum256([]byte("committers.top-user7"))
+	optedOut = []string{hex.EncodeToString(sum[:])}
+	if !isOptedOut("User7") {
+		t.Fatal("logins should match whatever their case")
+	}
+
+	var logged bytes.Buffer
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	for _, setup := range []func(*fakeSearch){
+		func(f *fakeSearch) {},
+		func(f *fakeSearch) { f.inParts = "user7" },
+		func(f *fakeSearch) { f.poison = "user7" },
+		func(f *fakeSearch) { f.broken = "user7" },
+	} {
+		f := newFake(23)
+		setup(f)
+		assertLogins(t, search(t, f, 23), expected(23, "user7"))
+	}
+	if strings.Contains(logged.String(), "user7") {
+		t.Fatalf("the log names an opted-out user:\n%s", logged.String())
 	}
 }
 

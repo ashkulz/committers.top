@@ -1,10 +1,13 @@
 package github
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -12,6 +15,17 @@ import (
 )
 
 const root string = "https://api.github.com/"
+
+// optedOut lists the users who asked not to be ranked, each as the hash
+// printed by: printf %s committers.top-<lowercase login> | sha256sum
+var optedOut = []string{
+	"9984dd7c5d6b3be97694607b3532b8e0b561c35dafb2fef28e7e815e57a0466a",
+}
+
+func isOptedOut(login string) bool {
+	sum := sha256.Sum256([]byte("committers.top-" + strings.ToLower(login)))
+	return slices.Contains(optedOut, hex.EncodeToString(sum[:]))
+}
 
 type HTTPGithubClient struct {
 	wrappers []net.Wrapper
@@ -170,6 +184,9 @@ func (client HTTPGithubClient) pageInParts(q string, after string) ([]interface{
 		return edges, userCount, err
 	}
 	userNode := edges[0].(map[string]interface{})["node"].(map[string]interface{})
+	if isOptedOut(strPropOrEmpty(userNode, "login")) {
+		return edges, userCount, nil // left out, so their counts aren't needed
+	}
 	counts := map[string]interface{}{}
 	for _, field := range countFields {
 		graphQl := fmt.Sprintf(`query { user(login: "%s") { contributionsCollection { %s } } }`, userNode["login"], field)
@@ -258,6 +275,9 @@ Pages:
 				edgeNode := skipEdges[0].(map[string]interface{})
 				userNode := edgeNode["node"].(map[string]interface{})
 				login := strPropOrEmpty(userNode, "login")
+				if isOptedOut(login) {
+					login = "an opted-out user"
+				}
 				skipped = append(skipped, login)
 				if len(skipped) > maxSkipped {
 					log.Fatalf("Skipped too many users %v. Quitting.", skipped)
@@ -299,6 +319,9 @@ Pages:
 					continue Edges
 				}
 				login := userNode["login"].(string)
+				if isOptedOut(login) { // left out before anything about them is kept
+					continue Edges
+				}
 				avatarURL := userNode["avatarUrl"].(string)
 				name := strPropOrEmpty(userNode, "name")
 				company := strPropOrEmpty(userNode, "company")

@@ -41,3 +41,7 @@ query {
   }
 }'
 ```
+
+### How do I opt out?
+
+Send an email to the maintainer. You're left out of each location from its next refresh, within 5 days. The code lists opted-out users only by a hash of their login, so it doesn't name them.
