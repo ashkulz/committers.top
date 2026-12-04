@@ -2,6 +2,9 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '7 * * * *' # hourly, as GitHub skips some scheduled runs; a run that runs out of time starts the next
+  push:
+    branches: [master]
+    paths: [presets.go] # refresh changed presets without waiting for the schedule
 
 concurrency:
   group: update-rankings

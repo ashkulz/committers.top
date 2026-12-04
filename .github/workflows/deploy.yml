@@ -2,7 +2,7 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-    paths: ['site/**'] # deploy website changes
+    paths: ['site/**', 'badges/**', .github/workflows/deploy.yml] # deploy changes to what this publishes
   schedule:
     - cron: 0 0 * * * # backstop: update rankings starts this after each run that changes the data
 
