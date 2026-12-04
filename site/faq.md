@@ -42,6 +42,10 @@ query {
 }'
 ```
 
+### What data does committers.top keep?
+
+Only what GitHub's public API returns for ranked users: their login, name, avatar and contribution counts. Each update saves it as a workflow artifact, not in git, and each saved copy expires after 14 days, like the workflows' logs.
+
 ### How do I opt out?
 
-Send an email to the maintainer. You're left out of each location from its next refresh, within 5 days. The code lists opted-out users only by a hash of their login, so it doesn't name them.
+Send an email to the maintainer. You're left out of each location from its next refresh, within 5 days, and older saved copies of the rankings expire within 14 days. The code lists opted-out users only by a hash of their login, so it doesn't name them.

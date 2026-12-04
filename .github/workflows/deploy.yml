@@ -12,6 +12,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read # download the saved data
   pages: write # deploy the site
   id-token: write # deploy-pages proves the site was built by this repository
 
@@ -24,15 +25,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: copy the location data from gh-pages
+      - name: setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: restore the location data
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch --quiet --depth=1 origin gh-pages
-          git archive FETCH_HEAD _data/locations | tar -x -C site
+          # pull requests from forks can upload artifacts too, so only this repository's master counts
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=locations&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "master"
+               and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | max_by(.created_at) // empty | .workflow_run.id')
+          if [ -n "$latest" ]; then
+            echo "Restoring the data saved by run $latest"
+            gh run download "$latest" --repo "$GITHUB_REPOSITORY" --name locations --dir site/_data/locations
+          fi
       - name: generate the location pages
         shell: python
         run: |
-          import glob, os, sys
+          import csv, glob, os, subprocess, sys
 
           GENERATED  = {
             "site/%s.md":             "---\ntype: location\nlocation: %s\nmode: commits\n---\n",
@@ -42,8 +56,11 @@ jobs:
           }
 
           locations = sorted(os.path.splitext(os.path.basename(n))[0] for n in glob.glob("site/_data/locations/*.yml"))
-          if not locations:
-            sys.exit("No location data to deploy")
+          # keep the last complete site while lost data is rebuilt, but not for one new location
+          presets = subprocess.run(["go", "run", ".", "--list-presets"], capture_output=True, text=True, check=True).stdout
+          missing = sorted({row["preset"].replace(" ", "_") for row in csv.DictReader(presets.splitlines())} - set(locations))
+          if len(missing) > 1:
+            sys.exit("Not deploying without data for: %s" % ", ".join(missing))
           os.makedirs("site/rank_only", exist_ok=True)
           for location in locations:
             for name, content in GENERATED.items():

@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write # push to gh-pages
+  contents: read
   actions: write  # start the next run and the deploy
 
 name: update rankings
@@ -20,20 +20,29 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
       - name: setup Go
         uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
       - name: build latest binary
         run: CGO_ENABLED=0 go install -v .
-      - name: switch to gh-pages branch
+      - name: restore the location data
+        id: restore
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git checkout -b gh-pages origin/gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: perform update and push commits (if applicable)
+          # pull requests from forks can upload artifacts too, so only this repository's master counts
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=locations&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "master"
+               and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | max_by(.created_at) // empty | .workflow_run.id')
+          if [ -n "$latest" ]; then
+            echo "Restoring the data saved by run $latest"
+            gh run download "$latest" --repo "$GITHUB_REPOSITORY" --name locations --dir _data/locations
+          fi
+      - name: update stale locations
+        id: update
         shell: python
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -43,22 +52,19 @@ jobs:
 
           MAX_RUNTIME_MINUTES = 270 # leaves 90 of the job's 360 minutes for setup and the last location, including a rate-limit wait
           STALE_DAYS = 5
-          PUSH = "(git pull --rebase --quiet origin gh-pages || git rebase --abort) && git push origin gh-pages" # in case gh-pages moved during the run
-          GENERATED  = {
-            "%s.md":                "---\ntype: location\nlocation: %s\nmode: commits\n---\n",
-            "%s_private.md":        "---\ntype: location\nlocation: %s\nmode: all\n---\n",
-            "%s_public.md":         "---\ntype: location\nlocation: %s\nmode: contributions\n---\n",
-            "rank_only/%s.json":    "---\nlayout: rank_only\nlocation: %s\n---\n",
-          }
 
-          subprocess.run("mkdir -p rank_only", shell=True, check=True)
+          def output(name):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("%s=true\n" % name)
+
+          subprocess.run("mkdir -p _data/locations", shell=True, check=True) # missing without saved data
           preset_data = subprocess.run(["most-active-github-users-counter", "--list-presets"], capture_output=True, text=True).stdout
           all_presets = dict([row.pop('preset'), row] for row in csv.DictReader(preset_data.split('\n')))
           regenerated = False
           to_process  = []
 
-          # generate markdown files for each preset
-          expected = ["index.md", "README.md"] # shouldn't be deleted!
+          # find new and changed presets
+          expected = []
           flookup  = {}
           for preset in sorted(all_presets.keys()):
             filename = preset.replace(" ", "_")
@@ -72,15 +78,9 @@ jobs:
               usercount_match = re.search(r"^total_user_count: (\d+)$", file_content, re.M)
               if not checksum_match or checksum_match.group(1) != all_presets[preset]['definition_checksum'] or not usercount_match or usercount_match.group(1) == '0':
                 to_process.append(filename)
-            for name, content in GENERATED.items():
-              expected.append(name % filename)
-              if not os.path.exists(expected[-1]):
-                regenerated = True
-              with open(expected[-1], "w") as f:
-                f.write(content % filename)
 
           # remove files for presets no longer supported (if any)
-          for filename in sorted(glob.glob("*.md") + glob.glob("_data/locations/*.yml") + glob.glob("rank_only/*.json")):
+          for filename in sorted(glob.glob("_data/locations/*.yml")):
             if filename not in expected:
               os.remove(filename)
               regenerated = True
@@ -93,13 +93,6 @@ jobs:
           for mtime, filename in locations:
             if (datetime.date.today() - mtime).days >= STALE_DAYS:
               to_process.append(os.path.splitext(filename)[0])
-
-          if not regenerated and len(to_process) == 0:
-            sys.exit(0)
-
-          if regenerated:
-            subprocess.run('git add *.md _data/locations/*.yml rank_only/*.json && git commit -am "regenerate location pages"', shell=True, check=True)
-            subprocess.run(PUSH, shell=True)
 
           to_process = list(dict.fromkeys(to_process)) # a location can be both changed and stale
 
@@ -118,15 +111,10 @@ jobs:
             if status.returncode == 0:
               with open("_data/locations/%s.yml" % key, "w") as f:
                 f.write("page: %s.html\n%s" % (key, status.stdout))
-              subprocess.run('git add _data/locations/%s.yml && git commit -m "%s: updates for %s"' % (key, preset, datetime.date.today().isoformat()), shell=True, check=True)
-              subprocess.run(PUSH, shell=True) # keep each location if the job is cut short
               processed += 1
             else:
               failed.append(key)
               print("FAILED (%s) with exit code %d" % (key, status.returncode))
-
-          # retry pushes that failed above; fails the run if pushing is broken
-          subprocess.run(PUSH, shell=True, check=True)
 
           # start the next run while work is left, but not after a run that refreshed nothing;
           # GITHUB_TOKEN dispatches still start runs:
@@ -134,13 +122,20 @@ jobs:
           if out_of_time and processed > 0:
             subprocess.run(["gh", "workflow", "run", "update_rankings.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
           if regenerated or processed > 0: # redeploy with the new data
-            subprocess.run(["gh", "workflow", "run", "deploy.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
+            output("deploy")
+          else:
+            output("dont_save") # nothing new to save
           if failed:
             sys.exit("FAILED: %s" % ", ".join(failed))
       - name: save the location data as an artifact
-        if: ${{ !cancelled() }}
+        if: ${{ always() && steps.restore.outcome == 'success' && steps.update.outputs.dont_save != 'true' }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: locations
           path: _data/locations/
           retention-days: 14
+      - name: deploy with the new data # once the data is saved
+        if: ${{ !cancelled() && steps.update.outputs.deploy == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo ${{ github.repository }} --ref ${{ github.ref_name }}

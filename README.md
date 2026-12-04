@@ -8,6 +8,7 @@
 
 * The **update rankings** workflow refreshes each location every few days with the Go CLI in this repository. It keeps the data as a workflow artifact that expires after 14 days, so the data is never committed.
 * The **deploy** workflow builds the Jekyll site in `site/` with that data, publishes it with GitHub Pages and updates the [badges](badges/README.md).
+* GitHub disables the schedule after 60 days without commits. `gh workflow enable update_rankings.yml` restarts it, and the site keeps its last complete version while any lost data is rebuilt.
 
 ## Running the CLI
 

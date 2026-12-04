@@ -12,6 +12,7 @@ A preset in `presets.go` is a list of `location:` search terms: users whose loca
 
 When adding or changing a preset:
 
+* **Add one location per pull request**, as the site isn't deployed while more than one location is waiting for its first rankings.
 * **Choose places by a rule you can state**, such as the N largest cities on Wikipedia's list for the country plus any state capitals, and give the rule in the PR. Include the country's name in its own languages and scripts, as the Mongolia (`монгол`) and Iraq (`العراق`) presets do.
 * **Check what each term matches** before adding it, for example with the [GitHub CLI](https://cli.github.com/):
 
