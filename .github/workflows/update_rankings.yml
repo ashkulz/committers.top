@@ -137,3 +137,10 @@ jobs:
             subprocess.run(["gh", "workflow", "run", "deploy.yml", "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", os.environ["GITHUB_REF_NAME"]], check=True)
           if failed:
             sys.exit("FAILED: %s" % ", ".join(failed))
+      - name: save the location data as an artifact
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: locations
+          path: _data/locations/
+          retention-days: 14
