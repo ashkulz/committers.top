@@ -58,6 +58,9 @@ jobs:
         uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: _site
+      # deploy-pages looks for the package once, and GitHub can take up to a minute to list it: https://github.com/actions/deploy-pages/issues/451
+      - name: wait for the package to be listed
+        run: sleep 60
       - name: deploy the site
         id: deployment
         uses: actions/deploy-pages@v5.0.1
