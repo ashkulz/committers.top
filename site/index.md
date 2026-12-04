@@ -1,6 +1,6 @@
 ## Most active GitHub users
 
-This is a list of most active GitHub users in different countries/regions.
+This is a list of most active GitHub users in different countries/regions. The [FAQ](faq) explains how the rankings work.
 <ul class="country-list">
 {% assign locations = site.data.locations | sort %}
 {% for loc_hash in locations %}

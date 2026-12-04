@@ -1,0 +1,43 @@
+## Frequently asked questions
+
+### Why am I not on this list?
+
+This could be due to a number of things.
+
+1. GitHub's API doesn't allow sorting by contributions, so each location first takes its 1,000 most-followed users and then ranks those by contributions. This means you need a minimum number of followers to be on this list, and each page shows that minimum. Each tab then lists only the top 256.
+2. Your GitHub location doesn't match any of the location's search terms. Locations are free text rather than places on a map, so rural areas may be missed, but adding your country's name to your GitHub location usually helps.
+3. You have mostly private contributions. These only count on the **All** tab of each location's page. This arrangement is done to favor open source contributions over private contributions.
+4. Your activity is above the yearly limits:
+
+   * **Commits**: 7,500 commits (~20/day)
+   * **Contributions**: 10,000 public contributions (~27/day)
+   * **All**: 20,000 contributions (~55/day)
+
+   Counts that high usually come from automation, so they leave you out of that tab and of the wider tabs whose counts include them. The limits measure volume, not how the activity is produced, so some very prolific people are over them too. Like the counts, they cover the last year, so you're back on a later refresh once your counts drop. If automation is what pushes you over, make those commits as a bot account (for example `github-actions[bot]`) rather than your own, so they don't count towards your profile. If you think the limits are wrong, [open an issue](https://github.com/ashkulz/committers.top/issues) explaining why, but don't expect them to be loosened.
+5. Your location matches more than four of the site's locations, for example because it lists many countries. Rather than show such a profile on every one of their pages, it's left out of all of them. Some place names match more than one location, so list just the places you want to be ranked in.
+
+### What do the tabs on a location's page mean?
+
+Each tab ranks the 1,000 most-followed users by a different count over the last year, leaves out those above its yearly limits, and lists the top 256:
+
+* **Commits** (the default): public commits.
+* **Contributions**: all public contributions, such as commits, pull requests, issues and reviews.
+* **All**: public and private contributions, for users who show private contributions on their profile.
+
+Depending on your settings, your GitHub profile shows either only your public contributions or both your public and private ones, so its count can differ from every tab. To see what the API returns for you, run this with the [GitHub CLI](https://cli.github.com/):
+
+```
+gh api graphql -f query='
+query {
+  viewer {
+    login
+    contributionsCollection {
+      totalCommitContributions
+      restrictedContributionsCount
+      contributionCalendar {
+        totalContributions
+      }
+    }
+  }
+}'
+```
