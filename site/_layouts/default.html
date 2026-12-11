@@ -18,7 +18,7 @@
 
     <link rel="icon" type="image/x-icon" href="/images/favicon.ico"/>
     <link rel="stylesheet" href="{{ '/assets/css/style.css?v=' | append: site.github.build_revision }}">
-    <meta name="viewport" content="width=device-width">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
     {% if page.sublocation %}
       {% assign location = site.data.locations[page.location][page.sublocation] %}
@@ -186,8 +186,6 @@
         <p><small>Hosted on <a href="https://pages.github.com">GitHub Pages</a> with the <a href="https://github.com/pages-themes/minimal">minimal theme</a>.</small></p>
       </footer>
     </div>
-    <script src="{{ '/assets/js/scale.fix.js' }}"></script>
-
     <script>
       document.addEventListener("DOMContentLoaded", function() {
         var hash = window.location.hash;
