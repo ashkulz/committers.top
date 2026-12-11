@@ -77,6 +77,28 @@ table.organizations-list td {
   padding: 5px 0;
 }
 
+// Keep the ranking tables inside the content column on narrow screens.
+// Avatars are lazy-loaded, so until an image arrives the browser renders
+// its alt text ("Avatar for <login>") instead, which is far wider than 40px
+// and stretches the table past the viewport. Pinning the image box and
+// clipping its contents stops that. On phones, long logins and names also
+// wrap instead of pushing the columns out; this is limited to small screens
+// because it changes how the browser shares out column widths, and wider
+// screens have room for the existing layout.
+@media screen and (max-width: 480px) {
+  table.users-list td,
+  table.organizations-list td {
+    overflow-wrap: anywhere;
+  }
+}
+
+table.users-list td.photo img {
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+}
+
 ul.mode-selector {
   display: flex;
   padding: 0;
