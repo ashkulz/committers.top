@@ -77,6 +77,22 @@ table.organizations-list td {
   padding: 5px 0;
 }
 
+// let long logins and names break mid-word, so they can't make the table
+// wider than the screen; break-word isn't enough, because browsers still
+// make each column at least as wide as its longest word
+table.users-list td,
+table.organizations-list td {
+  overflow-wrap: anywhere;
+}
+
+// until a lazy-loaded avatar arrives, its alt text would widen the column
+table.users-list td.photo img {
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+}
+
 ul.mode-selector {
   display: flex;
   padding: 0;
