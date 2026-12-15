@@ -90,18 +90,24 @@
            .filter(_.location == '{{location.title}}') {% endif %}
            .take(1000){% if page.location != 'worldwide' %}
            .filter(_.locations.size &lt;= 4){% endif %}
-           .filter(_.contributions &lt;= yearlyLimit)
-           .sort(_.contributions)
+           .filter(_.publicCommits &lt;= 7500){% if page.mode != "commits" %}
+           .filter(_.publicContributions &lt;= 10000){% endif %}{% if page.mode == "all" %}
+           .filter(_.allContributions &lt;= 20000){% endif %}
+           .sort({% if page.mode == "commits" %}_.publicCommits{% elsif page.mode == "contributions" %}_.publicContributions{% else %}_.allContributions{% endif %})
            .take(256)</code></pre>
           </p>
           <p>
           {% if page.mode == "commits" %}{% assign page_name = page.location %}{% assign count_name = "Public commits" %}
-            This list contains all public commits for each user.
+            This tab ranks users by their commits to public repositories over the last year.
+            Users with more than 7,500 public commits aren't ranked on it.
           {% elsif page.mode == "contributions" %}{% assign page_name = page.location | append: "_public" %}{% assign count_name = "Public contributions" %}
-            This list contains all public contributions for each user.
+            This tab ranks users by their public contributions over the last year, such as commits, pull requests, issues and reviews.
+            Users with more than 10,000 public contributions or 7,500 public commits aren't ranked on it.
           {% else %}{% assign page_name = page.location | append: "_private" %}{% assign count_name = "All contributions" %}
-            This list contains all contributions for each user (public & private).
+            This tab ranks users by all their contributions over the last year: public ones, plus private ones for users who show them on their profile.
+            Users with more than 20,000 contributions in total, 10,000 public contributions or 7,500 public commits aren't ranked on it.
           {% endif %}
+          The FAQ explains <a href="/faq#why-are-there-yearly-limits">why there are yearly limits</a>.
           There are <b>{{location.total_user_count}}</b> total users in the region and you need at least <b>{{location.min_followers_required}}</b> followers to be on this list.
           Not on this list? <a href="/faq#why-am-i-not-on-this-list">Here's why that can happen</a>.
           </p>
