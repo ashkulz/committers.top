@@ -95,11 +95,11 @@
            .take(256)</code></pre>
           </p>
           <p>
-          {% if page.mode == "commits" %}{% assign page_name = page.location %}
+          {% if page.mode == "commits" %}{% assign page_name = page.location %}{% assign count_name = "Public commits" %}
             This list contains all public commits for each user.
-          {% elsif page.mode == "contributions" %}{% assign page_name = page.location | append: "_public" %}
+          {% elsif page.mode == "contributions" %}{% assign page_name = page.location | append: "_public" %}{% assign count_name = "Public contributions" %}
             This list contains all public contributions for each user.
-          {% else %}{% assign page_name = page.location | append: "_private" %}
+          {% else %}{% assign page_name = page.location | append: "_private" %}{% assign count_name = "All contributions" %}
             This list contains all contributions for each user (public & private).
           {% endif %}
           There are <b>{{location.total_user_count}}</b> total users in the region and you need at least <b>{{location.min_followers_required}}</b> followers to be on this list.
@@ -114,9 +114,9 @@
           </p>
           <p>
             <ul class="mode-selector">
-              <li {% if page.mode == "commits" %} class="active"{% endif %}><a href="{{page.location}}">Commits</a></li>
-              <li {% if page.mode == "contributions" %} class="active"{% endif %}><a href="{{page.location}}_public">Contributions</a></li>
-              <li {% if page.mode == "all" %} class="active"{% endif %}><a href="{{page.location}}_private">All</a></li>
+              <li {% if page.mode == "commits" %} class="active"{% endif %}><a href="{{page.location}}">Public commits</a></li>
+              <li {% if page.mode == "contributions" %} class="active"{% endif %}><a href="{{page.location}}_public">Public contributions</a></li>
+              <li {% if page.mode == "all" %} class="active"{% endif %}><a href="{{page.location}}_private">All contributions</a></li>
             </ul>
           </p>
           <table class="users-list">
@@ -124,7 +124,7 @@
               <tr>
                 <th>Rank</th>
                 <th>User</th>
-                <th>Contribs</th>
+                <th>{{count_name}}</th>
                 <th>Picture</th>
               </tr>
             </thead>

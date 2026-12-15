@@ -18,7 +18,7 @@ The CLI needs a [GitHub token](https://github.com/settings/tokens) without any s
 go run . --preset germany --output csv --file germany.csv
 ```
 
-`--list-presets` lists the presets, and `--output` takes `plain`, `csv` or `yaml`. The plain and CSV outputs rank by all contributions, so they leave out users above the **All** tab's [yearly limits](https://committers.top/faq#why-am-i-not-on-this-list).
+`--list-presets` lists the presets, and `--output` takes `plain`, `csv` or `yaml`. The plain and CSV outputs rank by all contributions, so they leave out users above the **All contributions** tab's [yearly limits](https://committers.top/faq#why-am-i-not-on-this-list).
 
 ## Contributing
 
