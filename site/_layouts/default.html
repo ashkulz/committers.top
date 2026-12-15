@@ -89,11 +89,11 @@
           <p><pre><code>githubUsers.sort(_.followers){% if page.location != 'worldwide' %}
            .filter(_.location == '{{location.title}}') {% endif %}
            .take(1000){% if page.location != 'worldwide' %}
-           .filter(_.locations.size &lt;= 4){% endif %}
-           .filter(_.publicCommits &lt;= 7500){% if page.mode != "public_commits" %}
+           .filter(_.locations.size &lt;= 4){% endif %}{% if page.mode != "unfiltered_commits" %}
+           .filter(_.publicCommits &lt;= 7500){% endif %}{% if page.mode == "public_contributions" or page.mode == "all_contributions" %}
            .filter(_.publicContributions &lt;= 10000){% endif %}{% if page.mode == "all_contributions" %}
            .filter(_.allContributions &lt;= 20000){% endif %}
-           .sort({% if page.mode == "public_commits" %}_.publicCommits{% elsif page.mode == "public_contributions" %}_.publicContributions{% else %}_.allContributions{% endif %})
+           .sort({% if page.mode == "public_contributions" %}_.publicContributions{% elsif page.mode == "all_contributions" %}_.allContributions{% else %}_.publicCommits{% endif %})
            .take(256)</code></pre>
           </p>
           <p>
@@ -103,9 +103,11 @@
           {% elsif page.mode == "public_contributions" %}{% assign page_name = page.location | append: "_public" %}{% assign count_name = "Public contributions" %}
             This tab ranks users by their public contributions over the last year, such as commits, pull requests, issues and reviews.
             Users with more than 10,000 public contributions or 7,500 public commits aren't ranked on it.
-          {% else %}{% assign page_name = page.location | append: "_private" %}{% assign count_name = "All contributions" %}
+          {% elsif page.mode == "all_contributions" %}{% assign page_name = page.location | append: "_private" %}{% assign count_name = "All contributions" %}
             This tab ranks users by all their contributions over the last year: public ones, plus private ones for users who show them on their profile.
             Users with more than 20,000 contributions in total, 10,000 public contributions or 7,500 public commits aren't ranked on it.
+          {% elsif page.mode == "unfiltered_commits" %}{% assign page_name = page.location | append: "_unfiltered" %}{% assign count_name = "Unfiltered commits" %}
+            This tab ranks users by their commits to public repositories over the last year, without the yearly limits.
           {% endif %}
           The FAQ explains <a href="/faq#why-are-there-yearly-limits">why there are yearly limits</a>.
           There are <b>{{location.total_user_count}}</b> total users in the region and you need at least <b>{{location.min_followers_required}}</b> followers to be on this list.
@@ -123,6 +125,7 @@
               <li {% if page.mode == "public_commits" %} class="active"{% endif %}><a href="{{page.location}}">Public commits</a></li>
               <li {% if page.mode == "public_contributions" %} class="active"{% endif %}><a href="{{page.location}}_public">Public contributions</a></li>
               <li {% if page.mode == "all_contributions" %} class="active"{% endif %}><a href="{{page.location}}_private">All contributions</a></li>
+              {% if location.users_unfiltered_commits %}<li {% if page.mode == "unfiltered_commits" %} class="active"{% endif %}><a href="{{page.location}}_unfiltered">Unfiltered commits</a></li>{% endif %}
             </ul>
           </p>
           <table class="users-list">

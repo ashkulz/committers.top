@@ -8,14 +8,18 @@ layout: null
 {%- include tab_lists.html location=location tab="public_contributions" -%}
 {%- assign users_public_contributions = tab_users -%}{%- assign organizations_public_contributions = tab_organizations -%}
 {%- include tab_lists.html location=location tab="all_contributions" -%}
-{%- assign users_all_contributions = tab_users -%}{%- assign organizations_all_contributions = tab_organizations %}  "{{location.page | remove: '.html'}}": {
+{%- assign users_all_contributions = tab_users -%}{%- assign organizations_all_contributions = tab_organizations -%}
+{%- include tab_lists.html location=location tab="unfiltered_commits" -%}
+{%- assign users_unfiltered_commits = tab_users -%}{%- assign organizations_unfiltered_commits = tab_organizations %}  "{{location.page | remove: '.html'}}": {
     "title": {{ location.title | default: location.page | remove: '.html' | replace: '_', ' ' | jsonify }},
     "user": [{% for user in users_public_commits %}{{user.login | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],
     "user_public": [{% for user in users_public_contributions %}{{user.login | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],
-    "user_private": [{% for user in users_all_contributions %}{{user.login | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],
+    "user_private": [{% for user in users_all_contributions %}{{user.login | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],{% if users_unfiltered_commits %}
+    "user_unfiltered": [{% for user in users_unfiltered_commits %}{{user.login | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],{% endif %}
     "org": [{% for org in organizations_public_commits %}{{org.name | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],
     "org_public": [{% for org in organizations_public_contributions %}{{org.name | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],
-    "org_private": [{% for org in organizations_all_contributions %}{{org.name | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],
+    "org_private": [{% for org in organizations_all_contributions %}{{org.name | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],{% if users_unfiltered_commits %}
+    "org_unfiltered": [{% for org in organizations_unfiltered_commits %}{{org.name | jsonify}}{% unless forloop.last %}, {% endunless %}{% endfor %}],{% endif %}
     "data_asof": {{location.generated | jsonify}}
   }{% unless forloop.last %},{% endunless %}
 {% endfor %}}

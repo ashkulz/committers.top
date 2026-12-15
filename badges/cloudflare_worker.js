@@ -5,7 +5,7 @@ addEventListener("fetch", event => {
 
 async function handleRequest(request) {
   var path  = new URL(request.url.toString()).pathname
-  var route = path.match(/^\/(?<collection>[a-z_]+?)(?:_(?<type>public|private))?\/(?<login>[^\/\.]+)(\.(?<extension>(svg)))?$/)
+  var route = path.match(/^\/(?<collection>[a-z_]+?)(?:_(?<type>public|private|unfiltered))?\/(?<login>[^\/\.]+)(\.(?<extension>(svg)))?$/)
   
   if (route == null) {
     if (path == "/") {
@@ -35,7 +35,7 @@ async function handleRequest(request) {
       const color = COLORS[rank] || "blue";
 
       // descriptor lookup from captured type
-      const DESCRIPTOR = { default: "public commits", public: "public contributions", private: "all contributions" }
+      const DESCRIPTOR = { default: "public commits", public: "public contributions", private: "all contributions", unfiltered: "unfiltered commits" }
       var descriptor = DESCRIPTOR[route.groups["type"] || "default"]
 
       // right-hand message: "#N <DisplayName> (<descriptor>)" or "unranked <DisplayName> (<descriptor>)"

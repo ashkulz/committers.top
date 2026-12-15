@@ -11,7 +11,7 @@ This could be due to a number of things.
    * **Public contributions**: 10,000 (~27/day)
    * **All contributions**: 20,000 (~55/day)
 
-   Going over a limit leaves you out of its tab and every tab after it. The limits cover the last year just like the counts. You can be ranked again on a later refresh once your counts drop to or below them.
+   Going over a limit leaves you out of its tab and every later tab with limits. The **Unfiltered commits** tab has none, so you can still be ranked there. The limits cover the last year just like the counts. You can be ranked again on the other tabs on a later refresh once your counts drop to or below them.
 3. Your GitHub location doesn't match any of the location's search terms. Locations are free text rather than places on a map, so rural areas may be missed, but adding your country's name to your GitHub location usually helps.
 4. You have mostly private contributions. These only count on the **All contributions** tab of each location's page. This arrangement is done to favor open source contributions over private contributions.
 5. Your location matches more than four of the site's locations, for example because it lists many countries. Rather than show such a profile on every one of their pages, it's left out of all of them. Some place names match more than one location, so list just the places you want to be ranked in.

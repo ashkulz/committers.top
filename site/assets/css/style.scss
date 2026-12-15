@@ -108,6 +108,11 @@ ul.mode-selector {
       background-color: #eee;
     }
   }
+
+  @media (max-width: 480px) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 footer {

@@ -82,7 +82,7 @@ func yamlTabs(t *testing.T, users []github.User, amount int) map[string]string {
 		}
 	}
 	joined := map[string]string{}
-	for _, tab := range []string{"users_public_commits", "users_public_contributions", "users_all_contributions"} {
+	for _, tab := range []string{"users_public_commits", "users_public_contributions", "users_all_contributions", "users_unfiltered_commits"} {
 		joined[tab] = strings.Join(tabs[tab], ",")
 	}
 	return joined
@@ -95,14 +95,16 @@ var overLimitUsers = []github.User{
 	{Login: "private", CommitsCount: 100, PublicContributionCount: 200, ContributionCount: 25000},
 }
 
-// Over the Commits limit leaves all three tabs, over Contributions leaves
-// Contributions and All, and over All leaves only All.
+// Over the Commits limit leaves all three limited tabs, over Contributions
+// leaves Contributions and All, and over All leaves only All. Unfiltered
+// keeps everyone.
 func TestLimitsCascadeUpwards(t *testing.T) {
 	tabs := yamlTabs(t, overLimitUsers, 10)
 	want := map[string]string{
 		"users_public_commits":       "busy,normal,private",
 		"users_public_contributions": "normal,private",
 		"users_all_contributions":    "normal",
+		"users_unfiltered_commits":   "scripted,busy,normal,private",
 	}
 	if !reflect.DeepEqual(tabs, want) {
 		t.Fatalf("got %v, want %v", tabs, want)
@@ -123,6 +125,7 @@ func TestLimitsKeepCountsAtTheLimit(t *testing.T) {
 		"users_public_commits":       "atCommits,overAll,atAll,overContributions,atContributions",
 		"users_public_contributions": "atContributions,atCommits,overAll,atAll",
 		"users_all_contributions":    "atAll,atContributions,atCommits",
+		"users_unfiltered_commits":   "overCommits,atCommits,overAll,atAll,overContributions,atContributions",
 	}
 	if !reflect.DeepEqual(tabs, want) {
 		t.Fatalf("got %v, want %v", tabs, want)
@@ -143,6 +146,7 @@ func TestLimitsLeaveTabsFull(t *testing.T) {
 		"users_public_commits":       "a,b",
 		"users_public_contributions": "a,b",
 		"users_all_contributions":    "a,b",
+		"users_unfiltered_commits":   "over,a",
 	}
 	if !reflect.DeepEqual(tabs, want) {
 		t.Fatalf("got %v, want %v", tabs, want)
@@ -162,8 +166,8 @@ func TestYamlSectionNames(t *testing.T) {
 		}
 	}
 	want := []string{
-		"users_public_commits", "users_public_contributions", "users_all_contributions",
-		"organizations_public_commits", "organizations_public_contributions", "organizations_all_contributions",
+		"users_public_commits", "users_public_contributions", "users_all_contributions", "users_unfiltered_commits",
+		"organizations_public_commits", "organizations_public_contributions", "organizations_all_contributions", "organizations_unfiltered_commits",
 	}
 	if !reflect.DeepEqual(sections, want) {
 		t.Fatalf("got %v, want %v", sections, want)

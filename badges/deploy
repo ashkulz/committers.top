@@ -20,6 +20,9 @@ def main(baseurl):
       org_data[location] = hash.get('org', [])
       org_data[location+'_public'] = hash.get('org_public', [])
       org_data[location+'_private'] = hash.get('org_private', [])
+      if 'user_unfiltered' in hash: # only once the location has data for that tab
+        user_data[location+'_unfiltered'] = hash['user_unfiltered']
+        org_data[location+'_unfiltered'] = hash['org_unfiltered']
 
     with tempfile.NamedTemporaryFile(mode='w+', suffix='.js') as o:
       for name, data in { 'user-badge': user_data, 'org-badge': org_data }.items():

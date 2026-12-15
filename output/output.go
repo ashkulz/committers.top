@@ -108,6 +108,10 @@ func YamlOutput(results github.GithubSearchResults, writer io.Writer, options to
 	fmt.Fprintln(writer, "\nusers_all_contributions:")
 	outputUsers(topAllContributions, selectContributions)
 
+	topUnfilteredCommits := users.TopCommits(options.Amount)
+	fmt.Fprintln(writer, "\nusers_unfiltered_commits:")
+	outputUsers(topUnfilteredCommits, selectCommits)
+
 	outputOrganizations := func(orgs Organizations) {
 		for i, org := range orgs {
 			fmt.Fprintf(
@@ -129,6 +133,8 @@ func YamlOutput(results github.GithubSearchResults, writer io.Writer, options to
 	outputOrganizations(topPublicContributions.TopOrgs(10))
 	fmt.Fprintln(writer, "\norganizations_all_contributions:")
 	outputOrganizations(topAllContributions.TopOrgs(10))
+	fmt.Fprintln(writer, "\norganizations_unfiltered_commits:")
+	outputOrganizations(topUnfilteredCommits.TopOrgs(10))
 
 	fmt.Fprintf(writer, "generated: %+v\n", time.Now().Format(time.RFC3339))
 	fmt.Fprintf(writer, "min_followers_required: %+v\n", results.MinimumFollowerCount)
