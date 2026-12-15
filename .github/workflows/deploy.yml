@@ -49,9 +49,9 @@ jobs:
           import csv, glob, os, subprocess, sys
 
           GENERATED  = {
-            "site/%s.md":             "---\ntype: location\nlocation: %s\nmode: commits\n---\n",
-            "site/%s_private.md":     "---\ntype: location\nlocation: %s\nmode: all\n---\n",
-            "site/%s_public.md":      "---\ntype: location\nlocation: %s\nmode: contributions\n---\n",
+            "site/%s.md":             "---\ntype: location\nlocation: %s\nmode: public_commits\n---\n",
+            "site/%s_public.md":      "---\ntype: location\nlocation: %s\nmode: public_contributions\n---\n",
+            "site/%s_private.md":     "---\ntype: location\nlocation: %s\nmode: all_contributions\n---\n",
             "site/rank_only/%s.json": "---\nlayout: rank_only\nlocation: %s\n---\n",
           }
 

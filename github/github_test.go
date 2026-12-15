@@ -26,8 +26,8 @@ var (
 )
 
 var fakeCounts = map[string]interface{}{
-	"contributionCalendar":         map[string]interface{}{"totalContributions": 10},
 	"totalCommitContributions":     5,
+	"contributionCalendar":         map[string]interface{}{"totalContributions": 10},
 	"restrictedContributionsCount": 1,
 }
 

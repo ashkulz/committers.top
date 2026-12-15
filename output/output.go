@@ -19,9 +19,9 @@ import (
 // the limits of the narrower tabs whose counts it includes.
 // See https://github.com/ashkulz/committers.top/issues/22
 const (
-	commitsLimit       = 7500  // Commits tab, ~20/day
-	contributionsLimit = 10000 // Contributions tab, ~27/day
-	allLimit           = 20000 // All tab, ~55/day
+	commitsLimit       = 7500  // Public commits tab, ~20/day
+	contributionsLimit = 10000 // Public contributions tab, ~27/day
+	allLimit           = 20000 // All contributions tab, ~55/day
 )
 
 type Format func(results github.GithubSearchResults, writer io.Writer, options top.Options) error
@@ -66,12 +66,12 @@ func selectCommits(user github.User) int {
 	return user.CommitsCount
 }
 
-func selectContributions(user github.User) int {
-	return user.ContributionCount
-}
-
 func selectPublicContributions(user github.User) int {
 	return user.PublicContributionCount
+}
+
+func selectContributions(user github.User) int {
+	return user.ContributionCount
 }
 
 func YamlOutput(results github.GithubSearchResults, writer io.Writer, options top.Options) error {
@@ -96,17 +96,17 @@ func YamlOutput(results github.GithubSearchResults, writer io.Writer, options to
 		}
 	}
 
-	topPublic := users.withinLimits(overCommits).TopCommits(options.Amount)
-	fmt.Fprintln(writer, "users:")
-	outputUsers(topPublic, selectCommits)
+	topPublicCommits := users.withinLimits(overCommits).TopCommits(options.Amount)
+	fmt.Fprintln(writer, "users_public_commits:")
+	outputUsers(topPublicCommits, selectCommits)
 
-	topContributions := users.withinLimits(overContributions).TopPublic(options.Amount)
+	topPublicContributions := users.withinLimits(overContributions).TopPublic(options.Amount)
 	fmt.Fprintln(writer, "users_public_contributions:")
-	outputUsers(topContributions, selectPublicContributions)
+	outputUsers(topPublicContributions, selectPublicContributions)
 
-	topPrivate := users.withinLimits(overAll).TopPrivate(options.Amount)
-	fmt.Fprintln(writer, "\nprivate_users:")
-	outputUsers(topPrivate, selectContributions)
+	topAllContributions := users.withinLimits(overAll).TopPrivate(options.Amount)
+	fmt.Fprintln(writer, "\nusers_all_contributions:")
+	outputUsers(topAllContributions, selectContributions)
 
 	outputOrganizations := func(orgs Organizations) {
 		for i, org := range orgs {
@@ -123,12 +123,12 @@ func YamlOutput(results github.GithubSearchResults, writer io.Writer, options to
 		}
 	}
 
-	fmt.Fprintln(writer, "\norganizations:")
-	outputOrganizations(topPublic.TopOrgs(10))
-	fmt.Fprintln(writer, "\npublic_contributions_organizations:")
-	outputOrganizations(topContributions.TopOrgs(10))
-	fmt.Fprintln(writer, "\nprivate_organizations:")
-	outputOrganizations(topPrivate.TopOrgs(10))
+	fmt.Fprintln(writer, "\norganizations_public_commits:")
+	outputOrganizations(topPublicCommits.TopOrgs(10))
+	fmt.Fprintln(writer, "\norganizations_public_contributions:")
+	outputOrganizations(topPublicContributions.TopOrgs(10))
+	fmt.Fprintln(writer, "\norganizations_all_contributions:")
+	outputOrganizations(topAllContributions.TopOrgs(10))
 
 	fmt.Fprintf(writer, "generated: %+v\n", time.Now().Format(time.RFC3339))
 	fmt.Fprintf(writer, "min_followers_required: %+v\n", results.MinimumFollowerCount)

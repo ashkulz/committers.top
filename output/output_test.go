@@ -82,7 +82,7 @@ func yamlTabs(t *testing.T, users []github.User, amount int) map[string]string {
 		}
 	}
 	joined := map[string]string{}
-	for _, tab := range []string{"users", "users_public_contributions", "private_users"} {
+	for _, tab := range []string{"users_public_commits", "users_public_contributions", "users_all_contributions"} {
 		joined[tab] = strings.Join(tabs[tab], ",")
 	}
 	return joined
@@ -100,9 +100,9 @@ var overLimitUsers = []github.User{
 func TestLimitsCascadeUpwards(t *testing.T) {
 	tabs := yamlTabs(t, overLimitUsers, 10)
 	want := map[string]string{
-		"users":                      "busy,normal,private",
+		"users_public_commits":       "busy,normal,private",
 		"users_public_contributions": "normal,private",
-		"private_users":              "normal",
+		"users_all_contributions":    "normal",
 	}
 	if !reflect.DeepEqual(tabs, want) {
 		t.Fatalf("got %v, want %v", tabs, want)
@@ -120,9 +120,9 @@ func TestLimitsKeepCountsAtTheLimit(t *testing.T) {
 		{Login: "overAll", CommitsCount: 50, PublicContributionCount: 60, ContributionCount: allLimit + 1},
 	}, 10)
 	want := map[string]string{
-		"users":                      "atCommits,overAll,atAll,overContributions,atContributions",
+		"users_public_commits":       "atCommits,overAll,atAll,overContributions,atContributions",
 		"users_public_contributions": "atContributions,atCommits,overAll,atAll",
-		"private_users":              "atAll,atContributions,atCommits",
+		"users_all_contributions":    "atAll,atContributions,atCommits",
 	}
 	if !reflect.DeepEqual(tabs, want) {
 		t.Fatalf("got %v, want %v", tabs, want)
@@ -140,11 +140,32 @@ func TestLimitsLeaveTabsFull(t *testing.T) {
 		{Login: "c", CommitsCount: 1, PublicContributionCount: 1, ContributionCount: 1},
 	}, 2)
 	want := map[string]string{
-		"users":                      "a,b",
+		"users_public_commits":       "a,b",
 		"users_public_contributions": "a,b",
-		"private_users":              "a,b",
+		"users_all_contributions":    "a,b",
 	}
 	if !reflect.DeepEqual(tabs, want) {
 		t.Fatalf("got %v, want %v", tabs, want)
+	}
+}
+
+// The site reads these sections by name, in tab order.
+func TestYamlSectionNames(t *testing.T) {
+	var buf bytes.Buffer
+	if err := YamlOutput(github.GithubSearchResults{Users: overLimitUsers}, &buf, top.Options{Amount: 10}); err != nil {
+		t.Fatal(err)
+	}
+	var sections []string
+	for _, line := range strings.Split(buf.String(), "\n") {
+		if strings.HasSuffix(line, ":") && !strings.HasPrefix(line, " ") {
+			sections = append(sections, strings.TrimSuffix(line, ":"))
+		}
+	}
+	want := []string{
+		"users_public_commits", "users_public_contributions", "users_all_contributions",
+		"organizations_public_commits", "organizations_public_contributions", "organizations_all_contributions",
+	}
+	if !reflect.DeepEqual(sections, want) {
+		t.Fatalf("got %v, want %v", sections, want)
 	}
 }

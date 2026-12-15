@@ -39,10 +39,10 @@ query {
     login
     contributionsCollection {
       totalCommitContributions
-      restrictedContributionsCount
       contributionCalendar {
         totalContributions
       }
+      restrictedContributionsCount
     }
   }
 }'

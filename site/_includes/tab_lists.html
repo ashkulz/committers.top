@@ -1,0 +1,14 @@
+{%- comment -%}
+Sets tab_users and tab_organizations for include.tab of include.location.
+The old keys cover data saved before the rename, until every location has refreshed.
+{%- endcomment -%}
+{%- assign old_users = nil -%}{%- assign old_organizations = nil -%}
+{%- case include.tab -%}
+{%- when "public_commits" -%}{%- assign old_users = "users" -%}{%- assign old_organizations = "organizations" -%}
+{%- when "public_contributions" -%}{%- assign old_organizations = "public_contributions_organizations" -%}
+{%- when "all_contributions" -%}{%- assign old_users = "private_users" -%}{%- assign old_organizations = "private_organizations" -%}
+{%- endcase -%}
+{%- assign users_key = "users_" | append: include.tab -%}
+{%- assign organizations_key = "organizations_" | append: include.tab -%}
+{%- assign tab_users = include.location[users_key] | default: include.location[old_users] -%}
+{%- assign tab_organizations = include.location[organizations_key] | default: include.location[old_organizations] -%}

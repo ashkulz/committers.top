@@ -103,10 +103,10 @@ const detailFields = `
 
 const userFields = detailFields + `
   contributionsCollection {
+    totalCommitContributions
     contributionCalendar {
       totalContributions
     }
-    totalCommitContributions
     restrictedContributionsCount
   }`
 
@@ -171,8 +171,8 @@ func (client HTTPGithubClient) searchPage(q string, first int, after string, fie
 // countFields are the contribution counts, loaded one per query for a user
 // whose counts GitHub can't return together.
 var countFields = []string{
-	"contributionCalendar { totalContributions }",
 	"totalCommitContributions",
+	"contributionCalendar { totalContributions }",
 	"restrictedContributionsCount",
 }
 
@@ -335,9 +335,9 @@ Pages:
 
 				followerCount := int(userNode["followers"].(map[string]interface{})["totalCount"].(float64))
 				contributionsCollection := userNode["contributionsCollection"].(map[string]interface{})
+				commitsCount := int(contributionsCollection["totalCommitContributions"].(float64))
 				contributionCount := int(contributionsCollection["contributionCalendar"].(map[string]interface{})["totalContributions"].(float64))
 				privateContributionCount := int(contributionsCollection["restrictedContributionsCount"].(float64))
-				commitsCount := int(contributionsCollection["totalCommitContributions"].(float64))
 
 				user := User{
 					Login:                    login,
@@ -347,10 +347,10 @@ Pages:
 					Location:                 strPropOrEmpty(userNode, "location"),
 					Organizations:            organizations,
 					FollowerCount:            followerCount,
-					ContributionCount:        contributionCount,
+					CommitsCount:             commitsCount,
 					PublicContributionCount:  (contributionCount - privateContributionCount),
-					PrivateContributionCount: privateContributionCount,
-					CommitsCount:             commitsCount}
+					ContributionCount:        contributionCount,
+					PrivateContributionCount: privateContributionCount}
 
 				if !userLogins[login] {
 					userLogins[login] = true
@@ -390,10 +390,10 @@ type User struct {
 	Location                 string
 	Organizations            []string
 	FollowerCount            int
-	ContributionCount        int
-	PublicContributionCount  int
-	PrivateContributionCount int
 	CommitsCount             int
+	PublicContributionCount  int
+	ContributionCount        int
+	PrivateContributionCount int
 }
 
 type UserSearchQuery struct {
