@@ -259,6 +259,12 @@ tr.user-highlight {
   background-color: var(--color-row-highlight);
 }
 
+tr.badge-note td {
+  font-size: 12px;
+  font-style: italic;
+  text-align: center;
+}
+
 // the toggle sits inline with the stars badge so it doesn't occupy
 // its own row in the header
 header p.view {

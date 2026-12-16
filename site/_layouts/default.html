@@ -118,7 +118,7 @@
             <pre><code>[![committers.top badge](https://user-badge.committers.top/{{page_name}}/USERNAME.svg)](https://user-badge.committers.top/{{page_name}}/USERNAME)</code></pre>
             For organizations, you need to use a slightly different markup:
             <pre><code>[![committers.top badge](https://org-badge.committers.top/{{page_name}}/ORGNAME.svg)](https://org-badge.committers.top/{{page_name}}/ORGNAME)</code></pre>
-            In case you aren't currently ranked on this page, you'll simply receive an "unranked" badge.
+            If you aren't ranked on this tab, the badge shows your rank on the next of the tabs below that ranks you and links there. It only says "unranked" when none of them do.
           </p>
           <p>
             <ul class="mode-selector">
@@ -189,6 +189,18 @@
           var row = document.getElementById(id);
           if (row) {
             row.classList.add('user-highlight');
+            var tab = {
+              public_commits: "Public commits",
+              public_contributions: "Public contributions",
+              all_contributions: "All contributions"
+            }[new URLSearchParams(window.location.search).get('badge')];
+            if (tab) {
+              var note = row.parentNode.insertRow(row.sectionRowIndex + 1);
+              note.className = 'badge-note';
+              var cell = note.insertCell();
+              cell.colSpan = row.cells.length;
+              cell.textContent = id + " isn't ranked on " + tab + ", so their badge shows their rank on this tab instead.";
+            }
           }
         }
       });

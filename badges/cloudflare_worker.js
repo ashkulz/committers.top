@@ -3,6 +3,26 @@ addEventListener("fetch", event => {
   event.respondWith(handleRequest(event.request))
 })
 
+// in tab order: a badge falls back to the next tab that ranks the login
+const TABS = [
+  { type: "", mode: "public_commits", descriptor: "public commits" },
+  { type: "public", mode: "public_contributions", descriptor: "public contributions" },
+  { type: "private", mode: "all_contributions", descriptor: "all contributions" },
+  { type: "unfiltered", mode: "unfiltered_commits", descriptor: "unfiltered commits" },
+]
+
+function rankedTab(collection, type, login) {
+  var tabs = TABS.slice(TABS.findIndex(tab => tab.type == type))
+  for (var tab of tabs) {
+    var key = collection + (tab.type ? "_" + tab.type : "")
+    var rank = 1 + (DATA[key] || []).indexOf(login)
+    if (rank > 0) {
+      return { tab: tab, key: key, rank: rank }
+    }
+  }
+  return { tab: tabs[0], key: collection + (type ? "_" + type : ""), rank: 0 }
+}
+
 async function handleRequest(request) {
   var path  = new URL(request.url.toString()).pathname
   var route = path.match(/^\/(?<collection>[a-z_]+?)(?:_(?<type>public|private|unfiltered))?\/(?<login>[^\/\.]+)(\.(?<extension>(svg)))?$/)
@@ -16,13 +36,16 @@ async function handleRequest(request) {
   }
   
   var collectionRaw = route.groups["collection"];
-  var collectionKey = collectionRaw + (route.groups["type"] ? "_" + route.groups["type"] : "")
+  var type = route.groups["type"] || ""
+  var collectionKey = collectionRaw + (type ? "_" + type : "")
 
   if (collectionKey in DATA) {
+    var shown = rankedTab(collectionRaw, type, route.groups["login"])
     if (typeof route.groups["extension"] === "undefined") {
-      return Response.redirect(BASE_URL + "/" + collectionKey + "#" + route.groups["login"])
+      var badge = shown.key == collectionKey ? "" : "?badge=" + TABS.find(tab => tab.type == type).mode
+      return Response.redirect(BASE_URL + "/" + shown.key + badge + "#" + route.groups["login"])
     } else {
-      var rank = 1 + DATA[collectionKey].indexOf(route.groups["login"])
+      var rank = shown.rank
       var displayName = TITLES[collectionRaw] || ""
       
       const COLORS = {
@@ -34,9 +57,7 @@ async function handleRequest(request) {
 
       const color = COLORS[rank] || "blue";
 
-      // descriptor lookup from captured type
-      const DESCRIPTOR = { default: "public commits", public: "public contributions", private: "all contributions", unfiltered: "unfiltered commits" }
-      var descriptor = DESCRIPTOR[route.groups["type"] || "default"]
+      var descriptor = shown.tab.descriptor
 
       // right-hand message: "#N <DisplayName> (<descriptor>)" or "unranked <DisplayName> (<descriptor>)"
       var message = displayName + (rank == 0 ? " unranked" : " #" + rank) + " (" + descriptor + ")"

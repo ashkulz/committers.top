@@ -25,4 +25,4 @@ For organizations, you need to use a slightly different markup:
 ```markdown
 [![committers.top badge](https://org-badge.committers.top/REGION/ORGNAME.svg)](https://org-badge.committers.top/REGION/ORGNAME)
 ```
-In case you aren't currently ranked for a given region, you'll simply receive an "unranked" badge.
+If you aren't ranked on a badge's tab, it shows your rank on the next of the region's tabs that ranks you and links there. It only says "unranked" when none of them do.
