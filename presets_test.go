@@ -1,7 +1,9 @@
 package main
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"slices"
 	"testing"
@@ -10,6 +12,19 @@ import (
 	"most-active-github-users-counter/github"
 	"most-active-github-users-counter/net"
 )
+
+func TestPresetChecksumIncludesVersion(t *testing.T) {
+	for name := range PRESETS {
+		want := fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("%d:%+v", rankingDataVersion, Preset(name)))))
+		if got := PresetChecksum(name); got != want {
+			t.Errorf("%s: checksum = %s, want %s", name, got, want)
+		}
+		next := fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("%d:%+v", rankingDataVersion+1, Preset(name)))))
+		if PresetChecksum(name) == next {
+			t.Errorf("%s: incrementing the version must change the checksum", name)
+		}
+	}
+}
 
 func TestHasAnyTermMatchesLikeGitHubSearch(t *testing.T) {
 	for _, c := range []struct {

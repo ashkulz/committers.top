@@ -3,7 +3,6 @@ package main
 import (
 	"crypto/sha256"
 	"fmt"
-	"io"
 	"log"
 	"slices"
 	"strings"
@@ -11,6 +10,10 @@ import (
 
 	"most-active-github-users-counter/github"
 )
+
+// Bump this to regenerate every location after changes to ranking logic or output.
+// Keep it in this file so a bump also triggers the update rankings workflow.
+const rankingDataVersion = 1
 
 // A profile whose location matches more presets than this would show up on
 // each of their pages, so it's left out of all of them instead.
@@ -656,7 +659,7 @@ func PresetTitle(name string) string {
 
 func PresetChecksum(name string) string {
 	hash := sha256.New()
-	io.WriteString(hash, fmt.Sprintf("%+v", Preset(name)))
+	fmt.Fprintf(hash, "%d:%+v", rankingDataVersion, Preset(name))
 	return fmt.Sprintf("%x", hash.Sum(nil))
 }
 
