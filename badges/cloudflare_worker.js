@@ -15,12 +15,13 @@ function rankedTab(collection, type, login) {
   var tabs = TABS.slice(TABS.findIndex(tab => tab.type == type))
   for (var tab of tabs) {
     var key = collection + (tab.type ? "_" + tab.type : "")
-    var rank = 1 + (DATA[key] || []).indexOf(login)
-    if (rank > 0) {
-      return { tab: tab, key: key, rank: rank }
+    var names = DATA[key] || []
+    var index = names.findIndex(name => name.toLowerCase() == login.toLowerCase())
+    if (index >= 0) {
+      return { tab: tab, key: key, rank: index + 1, login: names[index] }
     }
   }
-  return { tab: tabs[0], key: collection + (type ? "_" + type : ""), rank: 0 }
+  return { tab: tabs[0], key: collection + (type ? "_" + type : ""), rank: 0, login: login }
 }
 
 async function handleRequest(request) {
@@ -43,7 +44,7 @@ async function handleRequest(request) {
     var shown = rankedTab(collectionRaw, type, route.groups["login"])
     if (typeof route.groups["extension"] === "undefined") {
       var badge = shown.key == collectionKey ? "" : "?badge=" + TABS.find(tab => tab.type == type).mode
-      return Response.redirect(BASE_URL + "/" + shown.key + badge + "#" + route.groups["login"])
+      return Response.redirect(BASE_URL + "/" + shown.key + badge + "#" + shown.login)
     } else {
       var rank = shown.rank
       var displayName = TITLES[collectionRaw] || ""
