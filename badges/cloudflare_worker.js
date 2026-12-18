@@ -15,7 +15,7 @@ function rankedTab(collection, type, login) {
   var tabs = TABS.slice(TABS.findIndex(tab => tab.type == type))
   for (var tab of tabs) {
     var key = collection + (tab.type ? "_" + tab.type : "")
-    var names = DATA[key] || []
+    var names = DATA[key]
     var index = names.findIndex(name => name.toLowerCase() == login.toLowerCase())
     if (index >= 0) {
       return { tab: tab, key: key, rank: index + 1, login: names[index] }

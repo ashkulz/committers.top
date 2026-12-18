@@ -125,7 +125,7 @@
               <li {% if page.mode == "public_commits" %} class="active"{% endif %}><a href="{{page.location}}">Public commits</a></li>
               <li {% if page.mode == "public_contributions" %} class="active"{% endif %}><a href="{{page.location}}_public">Public contributions</a></li>
               <li {% if page.mode == "all_contributions" %} class="active"{% endif %}><a href="{{page.location}}_private">All contributions</a></li>
-              {% if location.users_unfiltered_commits %}<li {% if page.mode == "unfiltered_commits" %} class="active"{% endif %}><a href="{{page.location}}_unfiltered">Unfiltered commits</a></li>{% endif %}
+              <li {% if page.mode == "unfiltered_commits" %} class="active"{% endif %}><a href="{{page.location}}_unfiltered">Unfiltered commits</a></li>
             </ul>
           </p>
           <table class="users-list">
@@ -139,8 +139,8 @@
             </thead>
             <tbody>
 
-          {% include tab_lists.html location=location tab=page.mode %}
-          {% for user in tab_users %}
+          {% assign users_key = "users_" | append: page.mode %}{% assign organizations_key = "organizations_" | append: page.mode %}
+          {% for user in location[users_key] %}
             <tr id="{{user.login}}">
               <td>{{user.rank}}.</td>
               <td><a href="https://github.com/{{user.login}}">{{user.login}}</a><br>({{user.name | escape}})</td>
@@ -160,7 +160,7 @@
             <th>Members</th>
           </tr>
 
-        {% for org in tab_organizations %}
+        {% for org in location[organizations_key] %}
           <tr id="{{org.name}}">
             <td>{{org.rank}}.</td>
             <td><a href="https://github.com/{{org.name}}">{{org.name}}</a></td>

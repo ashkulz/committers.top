@@ -46,7 +46,7 @@ jobs:
       - name: generate the location pages
         shell: python
         run: |
-          import csv, glob, os, re, subprocess, sys
+          import csv, glob, os, subprocess, sys
 
           GENERATED  = {
             "site/%s.md":             "---\ntype: location\nlocation: %s\nmode: public_commits\n---\n",
@@ -64,11 +64,7 @@ jobs:
             sys.exit("Not deploying without data for: %s" % ", ".join(missing))
           os.makedirs("site/rank_only", exist_ok=True)
           for location in locations:
-            # data saved before the unfiltered tab has no list for it
-            data = open("site/_data/locations/%s.yml" % location).read()
             for name, content in GENERATED.items():
-              if name.endswith("_unfiltered.md") and not re.search(r"^users_unfiltered_commits:", data, re.M):
-                continue
               with open(name % location, "w") as f:
                 f.write(content % location)
       - name: build the site
