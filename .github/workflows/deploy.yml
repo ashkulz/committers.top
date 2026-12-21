@@ -73,7 +73,7 @@ jobs:
           source: site
           destination: _site
       - name: package the site
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: _site
       # deploy-pages looks for the package once, and GitHub can take up to a minute to list it: https://github.com/actions/deploy-pages/issues/451
